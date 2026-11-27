@@ -15,12 +15,12 @@ use Throwable;
  */
 class WebsiteImageRepository
 {
-    /** Per-table settings: table name, key column, title column, separate Link_Url column and demo URL length. */
+    /** Per-table settings: table name, key column, title column, click-link column and demo column lengths. */
     public const COLLECTIONS = [
-        'promo-banner' => ['table' => 'Web_Promo_WelCome', 'id' => 'Promo_Id', 'title' => 'Promo_Title', 'linkUrl' => true, 'maxImageUrlLength' => 255],
-        'promo-sale' => ['table' => 'Web_Promo_Sale', 'id' => 'Promo_Id', 'title' => 'Promo_Title', 'linkUrl' => true, 'maxImageUrlLength' => 255],
-        'carousel' => ['table' => 'Web_Carousel', 'id' => 'Carousel_Id', 'title' => 'Slide_Title', 'linkUrl' => false, 'maxImageUrlLength' => 500],
-        'promotion-level' => ['table' => 'Web_Promotion_Level', 'id' => 'Auto_ID', 'title' => 'Remark', 'linkUrl' => false, 'maxImageUrlLength' => 500],
+        'promo-banner' => ['table' => 'Web_Promo_WelCome', 'id' => 'Promo_Id', 'title' => 'Promo_Title', 'link' => 'Link_Url', 'maxImageUrlLength' => 255, 'maxLinkUrlLength' => 255],
+        'promo-sale' => ['table' => 'Web_Promo_Sale', 'id' => 'Promo_Id', 'title' => 'Promo_Title', 'link' => 'Link_Url', 'maxImageUrlLength' => 255, 'maxLinkUrlLength' => 255],
+        'carousel' => ['table' => 'Web_Carousel', 'id' => 'Carousel_Id', 'title' => 'Slide_Title', 'link' => 'Btn1_Link', 'maxImageUrlLength' => 500, 'maxLinkUrlLength' => 500],
+        'promotion-level' => ['table' => 'Web_Promotion_Level', 'id' => 'Auto_ID', 'title' => 'Remark', 'link' => 'Link_Url', 'maxImageUrlLength' => 500, 'maxLinkUrlLength' => 255],
     ];
 
     public const MAX_URL_CAP = 2048;
@@ -28,6 +28,8 @@ class WebsiteImageRepository
     protected readonly string $table;
     protected readonly string $idColumn;
     protected readonly string $titleColumn;
+    /** Stores the address that opens when a customer clicks the image. */
+    protected readonly string $linkColumn;
     protected readonly string $now;
     /** @var array<string, array{maxLength: int, utf16: bool}> */
     private array $columnSpecs = [];
@@ -43,6 +45,7 @@ class WebsiteImageRepository
         $this->table = ($demo ? '' : 'dbo.') . $settings['table'];
         $this->idColumn = $settings['id'];
         $this->titleColumn = $settings['title'];
+        $this->linkColumn = $settings['link'];
         $this->now = $demo ? "strftime('%Y-%m-%d %H:%M:%f', 'now')" : 'GETDATE()';
     }
 
@@ -54,9 +57,9 @@ class WebsiteImageRepository
             : new self($db, $demo, $collection, $demoMaxImageUrlLength);
     }
 
-    public function hasLinkUrl(): bool
+    public function linkColumn(): string
     {
-        return self::COLLECTIONS[$this->collection]['linkUrl'];
+        return $this->linkColumn;
     }
 
     public function hasLevel(): bool
@@ -78,11 +81,11 @@ class WebsiteImageRepository
     /** @return array{maxLength: int, utf16: bool} */
     public function linkUrlColumnSpec(): array
     {
-        return $this->hasLinkUrl() ? $this->columnSpec('Link_Url') : $this->columnSpec('Image_Url');
+        return $this->columnSpec($this->linkColumn);
     }
 
     /**
-     * @param 'Image_Url'|'Link_Url' $column
+     * @param string $column Image_Url or the click-link column.
      * @return array{maxLength: int, utf16: bool}
      */
     private function columnSpec(string $column): array
@@ -90,10 +93,11 @@ class WebsiteImageRepository
         if (isset($this->columnSpecs[$column])) {
             return $this->columnSpecs[$column];
         }
+        $default = self::COLLECTIONS[$this->collection][$column === 'Image_Url' ? 'maxImageUrlLength' : 'maxLinkUrlLength'];
         if ($this->demo) {
-            $max = $this->demoMaxImageUrlLength !== null && $this->demoMaxImageUrlLength > 0
+            $max = $column === 'Image_Url' && $this->demoMaxImageUrlLength !== null && $this->demoMaxImageUrlLength > 0
                 ? min($this->demoMaxImageUrlLength, self::MAX_URL_CAP)
-                : self::COLLECTIONS[$this->collection]['maxImageUrlLength'];
+                : $default;
 
             return $this->columnSpecs[$column] = ['maxLength' => $max, 'utf16' => true];
         }
@@ -130,7 +134,7 @@ class WebsiteImageRepository
             }
         }
 
-        return $this->columnSpecs[$column] = ['maxLength' => self::COLLECTIONS[$this->collection]['maxImageUrlLength'], 'utf16' => true];
+        return $this->columnSpecs[$column] = ['maxLength' => $default, 'utf16' => true];
     }
 
     /** @param list<string> $imageUrls */
@@ -209,32 +213,23 @@ class WebsiteImageRepository
     public function add(string $title, int $active, string $image, ?string $linkUrl = null, ?array $level = null): void
     {
         $hint = $this->demo ? '' : ' WITH (UPDLOCK, HOLDLOCK)';
-        if ($this->hasLinkUrl()) {
-            $query = $this->db->prepare("INSERT INTO {$this->table} ({$this->titleColumn}, Sort_Order, Is_Active, Image_Url, Link_Url)
-                SELECT ?, COALESCE(MAX(Sort_Order), 0) + 1, ?, ?, ? FROM {$this->table}{$hint}");
-            $query->execute([$title, $active, $image, $linkUrl]);
-            return;
-        }
-        $query = $this->db->prepare("INSERT INTO {$this->table} ({$this->titleColumn}, Sort_Order, Is_Active, Image_Url)
-            SELECT ?, COALESCE(MAX(Sort_Order), 0) + 1, ?, ? FROM {$this->table}{$hint}");
-        $query->execute([$title, $active, $image]);
+        $query = $this->db->prepare("INSERT INTO {$this->table} ({$this->titleColumn}, Sort_Order, Is_Active, Image_Url, {$this->linkColumn})
+            SELECT ?, COALESCE(MAX(Sort_Order), 0) + 1, ?, ?, ? FROM {$this->table}{$hint}");
+        $query->execute([$title, $active, $image, $linkUrl]);
     }
 
-    /** @param CustomerLevel|null $level Required for level collections. */
-    public function update(int $id, string $expected, string $title, int $active, ?string $image, ?string $linkUrl = null, bool $updateLinkUrl = false, ?array $level = null): bool
+    /**
+     * A null image keeps the current one. The click link is always written, so pass the current value to keep it.
+     *
+     * @param CustomerLevel|null $level Required for level collections.
+     */
+    public function update(int $id, string $expected, string $title, int $active, ?string $image, ?string $linkUrl = null, ?array $level = null): bool
     {
-        return $this->change($id, $expected, function (array $item) use ($id, $title, $active, $image, $linkUrl, $updateLinkUrl): void {
-            if ($this->hasLinkUrl() && $updateLinkUrl) {
-                $query = $this->db->prepare("UPDATE {$this->table}
-                    SET {$this->titleColumn} = ?, Is_Active = ?, Image_Url = ?, Link_Url = ?, Updated_At = {$this->now}
-                    WHERE {$this->idColumn} = ?");
-                $query->execute([$title, $active, $image ?? $item['path'], $linkUrl, $id]);
-                return;
-            }
+        return $this->change($id, $expected, function (array $item) use ($id, $title, $active, $image, $linkUrl): void {
             $query = $this->db->prepare("UPDATE {$this->table}
-                SET {$this->titleColumn} = ?, Is_Active = ?, Image_Url = ?, Updated_At = {$this->now}
+                SET {$this->titleColumn} = ?, Is_Active = ?, Image_Url = ?, {$this->linkColumn} = ?, Updated_At = {$this->now}
                 WHERE {$this->idColumn} = ?");
-            $query->execute([$title, $active, $image ?? $item['path'], $id]);
+            $query->execute([$title, $active, $image ?? $item['path'], $linkUrl, $id]);
         });
     }
 
@@ -311,13 +306,13 @@ class WebsiteImageRepository
     /** Extra SELECT columns, each starting with a comma. */
     protected function extraColumns(): string
     {
-        return $this->hasLinkUrl() ? ', Link_Url AS linkUrl' : '';
+        return '';
     }
 
     private function select(string $hint = ''): string
     {
         return "SELECT {$this->idColumn} AS id, {$this->titleColumn} AS title,
-            Sort_Order AS position, Is_Active AS active, Image_Url AS path{$this->extraColumns()}, Updated_At AS updated
+            Sort_Order AS position, Is_Active AS active, Image_Url AS path, {$this->linkColumn} AS linkUrl{$this->extraColumns()}, Updated_At AS updated
             FROM {$this->table}{$hint}";
     }
 

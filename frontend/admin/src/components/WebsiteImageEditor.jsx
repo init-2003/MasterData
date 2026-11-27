@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Link2, Upload, X } from 'lucide-react';
 import { dialog } from '../utils/dialog.js';
-import { validateWebsiteImageUrl } from '../utils/website-image-url.js';
+import { validateClickUrl, validateWebsiteImageUrl } from '../utils/website-image-url.js';
 import { readWebsiteDraftFile, saveWebsiteImageDraft, writeWebsiteDraftFile } from '../services/website-image-drafts.js';
 import { DetailDrawer } from './DetailDrawer.jsx';
 import { FilterSelect } from './FilterSelect.jsx';
@@ -18,6 +18,8 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
   const [imageUrlInput, setImageUrlInput] = useState(fields.imageUrl ?? '');
   const [debouncedUrl, setDebouncedUrl] = useState(fields.imageUrl ?? '');
   const [urlError, setUrlError] = useState('');
+  const [linkInput, setLinkInput] = useState(fields.linkUrl ?? '');
+  const [linkError, setLinkError] = useState('');
   const [urlPreviewFailed, setUrlPreviewFailed] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [preview, setPreview] = useState('');
@@ -32,6 +34,7 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
   const form = useRef(null);
   const fileInput = useRef(null);
   const urlInput = useRef(null);
+  const clickLinkInput = useRef(null);
   const heading = useRef(null);
   const errorNotice = useRef(null);
   const confirming = useRef(false);
@@ -40,8 +43,8 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
   const selectedFile = useRef(null);
   const copyTimer = useRef(null);
 
-  const maxLinkLength = config.maxLinkUrlLength ?? config.maxImageUrlLength;
-  const urlOptions = { allowedHosts: config.allowedImageHosts, maxLength: maxLinkLength };
+  const urlOptions = { allowedHosts: config.allowedImageHosts, maxLength: config.maxImageUrlLength };
+  const linkOptions = { maxLength: config.maxLinkUrlLength ?? 255 };
   const liveUrlCheck = mode === 'url' && imageUrlInput.trim()
     ? validateWebsiteImageUrl(imageUrlInput, urlOptions)
     : null;
@@ -176,6 +179,12 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
     persist({ ...currentDraft.current.fields, mode: 'url', imageUrl: value });
   }
 
+  function changeLinkUrl(value) {
+    setLinkInput(value);
+    setLinkError('');
+    persist({ ...currentDraft.current.fields, linkUrl: value });
+  }
+
   function changeLevel(value) {
     setLevel(value);
     setLevelError('');
@@ -183,7 +192,7 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
   }
 
   function updateFields(event) {
-    if (event.target.name === 'image' || event.target.name === 'imageUrl') return;
+    if (['image', 'imageUrl', 'linkUrl'].includes(event.target.name)) return;
     const data = new FormData(form.current);
     persist({
       ...currentDraft.current.fields,
@@ -199,6 +208,12 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
       document.getElementById('website-image-level')?.focus();
       return;
     }
+    const link = validateClickUrl(linkInput, linkOptions);
+    if (!link.valid) {
+      setLinkError(link.error);
+      clickLinkInput.current?.focus();
+      return;
+    }
     if (mode === 'url') {
       const check = validateWebsiteImageUrl(imageUrlInput, urlOptions);
       if (!check.valid) {
@@ -207,7 +222,7 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
         return;
       }
       setUrlError('');
-      onSave(event, { mode: 'url', imageUrl: check.url });
+      onSave(event, { mode: 'url', imageUrl: check.url, linkUrl: link.url });
       return;
     }
 
@@ -222,7 +237,7 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
       return;
     }
     setDropError('');
-    onSave(event, { mode: 'upload', file: chosenFile });
+    onSave(event, { mode: 'upload', file: chosenFile, linkUrl: link.url });
   }
 
   async function close() {
@@ -233,6 +248,7 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
       || current.fields.mode !== originalMode
       || (menu.levels && (current.fields.level ?? '') !== (item.level ?? ''))
       || (current.fields.mode === 'url' && (current.fields.imageUrl ?? '').trim() !== originalImageUrl)
+      || (current.fields.linkUrl ?? '').trim() !== (item.linkUrl ?? '')
       || Boolean(current.fileName);
     if (dirty) {
       confirming.current = true;
@@ -375,6 +391,19 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
           <label>{titleRequired ? 'ชื่อภาพ' : 'คำอธิบาย (ไม่บังคับ)'}
             <input name="title" maxLength={menu.id === 'carousel' ? 255 : 200} required={titleRequired} defaultValue={fields.title} />
           </label>
+          <label>ลิงก์เมื่อลูกค้ากดภาพ (ไม่บังคับ)
+            <input ref={clickLinkInput} name="linkUrl" type="text" inputMode="url" autoComplete="off" spellCheck={false}
+              placeholder="https://example.com/promotion" value={linkInput}
+              aria-invalid={linkError ? 'true' : undefined}
+              aria-describedby={linkError ? 'website-image-link-hint website-image-link-error' : 'website-image-link-hint'}
+              onChange={(event) => changeLinkUrl(event.currentTarget.value)} />
+          </label>
+          <p id="website-image-link-hint" className="muted website-image-hint">
+            {menu.levels
+              ? 'หน้าลูกค้ายังไม่แสดงภาพเมนูนี้ ระบบจะบันทึกลิงก์ไว้ก่อน'
+              : 'ลิงก์จะเปิดในแท็บใหม่ ถ้าเว้นว่าง ภาพจะกดไม่ได้'}
+          </p>
+          {linkError && <p id="website-image-link-error" className="inline-error" role="alert">{linkError}</p>}
           {!item.id && <p className="muted">เพิ่มท้ายรายการ</p>}
           <WebsiteImageSwitch name="active" defaultChecked={fields.active} label="เปิดการแสดง" />
         </fieldset>

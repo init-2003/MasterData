@@ -27,7 +27,7 @@ export function createNotes(context) {
       try {
         const data = await request('product-note', { query: { id: this.selectedProduct.id }, signal: controller.signal });
         if (!controller.signal.aborted) { this.note = data.note; this.noteInput = data.note ?? ''; }
-      } catch (error) {
+      } catch {
         if (!controller.signal.aborted) this.noteError = 'โหลดคำอธิบายไม่ได้ กรุณาลองอีกครั้ง';
       } finally {
         if (context.requests.note === controller) { this.noteLoading = false; context.requests.note = undefined; }
@@ -59,7 +59,7 @@ export function createNotes(context) {
       try {
         const data = await request('product-short-note', { query: { id: this.selectedProduct.id }, signal: controller.signal });
         if (!controller.signal.aborted) { this.shortNote = data.note; this.shortNoteInput = data.note ?? ''; }
-      } catch (error) {
+      } catch {
         if (!controller.signal.aborted) this.shortNoteError = 'โหลดคำอธิบายโดยย่อไม่ได้ กรุณาลองอีกครั้ง';
       } finally {
         if (context.requests.shortNote === controller) { this.shortNoteLoading = false; context.requests.shortNote = undefined; }

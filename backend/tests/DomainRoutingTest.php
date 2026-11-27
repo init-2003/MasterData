@@ -95,6 +95,24 @@ it('parses and normalizes allowed domain hosts for customer and admin scopes', f
     }
 });
 
+it('adds the brand to storefront catalog rows and no other price', function () {
+    $db = new PDO('sqlite::memory:', options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+    $db->exec((string) file_get_contents(dirname(__DIR__, 2) . '/database/demo.sql'));
+    $db->exec("INSERT INTO products (code, name, price, brand) VALUES ('B-1', 'นีเวีย ครีม', '99', ' นีเวีย '), ('B-2', 'สบู่', '35', '')");
+
+    $previous = $_ENV['APP_MODE'] ?? null;
+    $_ENV['APP_MODE'] = 'demo';
+    try {
+        $items = (new ProductRepository($db, new Config(sys_get_temp_dir())))->publicSearch('', 1)['items'];
+    } finally {
+        if ($previous === null) unset($_ENV['APP_MODE']);
+        else $_ENV['APP_MODE'] = $previous;
+    }
+
+    expect(array_column($items, 'brand'))->toBe(['นีเวีย', null])
+        ->and(array_keys($items[0]))->toBe(['id', 'code', 'name', 'brand', 'category', 'unit', 'price', 'image1', 'image2']);
+});
+
 it('returns only active storefront website images and public product catalog items', function () {
     $db = new PDO('sqlite::memory:', options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
     $schema = file_get_contents(dirname(__DIR__, 2) . '/database/demo.sql');
@@ -131,5 +149,41 @@ it('returns only active storefront website images and public product catalog ite
             ->and($detail['note'])->toBe('คำอธิบายเต็ม');
     } finally {
         if ($prevMode === null) unset($_ENV['APP_MODE']); else $_ENV['APP_MODE'] = $prevMode;
+    }
+});
+
+it('can list products with saved images first and leave out one-baht placeholder items', function () {
+    $db = new PDO('sqlite::memory:', options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+    $db->exec((string) file_get_contents(dirname(__DIR__, 2) . '/database/demo.sql'));
+    // The demo seed script adds the image columns to databases created before they existed.
+    $columns = $db->query('PRAGMA table_info(products)')->fetchAll(PDO::FETCH_COLUMN, 1);
+    foreach (['image1', 'image2'] as $column) {
+        if (!in_array($column, $columns, true)) $db->exec("ALTER TABLE products ADD COLUMN {$column} TEXT");
+    }
+    $db->exec("INSERT INTO products (code, name, category, unit, price, image1, image2) VALUES
+        ('A-1', 'ไม่มีรูป', 'สบู่', 'ชิ้น', '35.00', NULL, NULL),
+        ('A-2', 'ค่าว่าง', 'สบู่', 'ชิ้น', '20.00', '  ', ''),
+        ('A-3', 'ส่งเสริมการขาย', 'สบู่', 'ชิ้น', '1.00', 'A-3/x.jpg', NULL),
+        ('A-4', 'รูปช่องสอง', 'สบู่', 'ชิ้น', '1.50', NULL, 'A-4/y.jpg'),
+        ('A-5', 'ไม่มีราคา', 'สบู่', 'ชิ้น', NULL, NULL, NULL),
+        ('A-6', 'รูปช่องแรก', 'สบู่', 'ชิ้น', '99.00', 'A-6/z.jpg', NULL),
+        ('B-1', 'คนละประเภท', 'ลิป', 'ชิ้น', '50.00', 'B-1/b.jpg', NULL)");
+
+    $previous = $_ENV['APP_MODE'] ?? null;
+    $_ENV['APP_MODE'] = 'demo';
+    try {
+        $products = new ProductRepository($db, new Config(dirname(__DIR__, 2)));
+        $codes = fn (array $result) => array_column($result['items'], 'code');
+
+        // Without the flags the result keeps the code order and every product.
+        expect($codes($products->publicSearch('', 1, 'สบู่')))->toBe(['A-1', 'A-2', 'A-3', 'A-4', 'A-5', 'A-6']);
+        expect($codes($products->publicSearch('', 1, 'สบู่', '', 24, true)))->toBe(['A-3', 'A-4', 'A-6', 'A-1', 'A-2', 'A-5']);
+
+        $row = $products->publicSearch('', 1, 'สบู่', '', 2, true, true);
+        expect($codes($row))->toBe(['A-4', 'A-6'])
+            ->and($row['total'])->toBe(4)
+            ->and($codes($products->publicSearch('', 2, 'สบู่', '', 2, true, true)))->toBe(['A-1', 'A-2']);
+    } finally {
+        if ($previous === null) unset($_ENV['APP_MODE']); else $_ENV['APP_MODE'] = $previous;
     }
 });

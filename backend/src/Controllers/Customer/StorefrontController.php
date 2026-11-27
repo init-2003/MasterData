@@ -33,14 +33,14 @@ final readonly class StorefrontController
 
     /**
      * @param key-of<WebsiteImageRepository::COLLECTIONS> $collection
-     * @return list<array{id: string, title: string, position: int, imageUrl: string|null}>
+     * @return list<array{id: string, title: string, position: int, imageUrl: string|null, linkUrl: string|null}>
      */
     private function collectionItems(\PDO $db, WebsiteImageUrl $urls, string $collection): array
     {
         $repo = WebsiteImageRepository::for($db, $this->config->demo(), $collection);
         $result = [];
         foreach ($repo->activeItems() as $item) {
-            $described = $urls->describe($collection, $item['path'], $item['linkUrl']);
+            $described = $urls->describe($collection, $item['path']);
             $imageUrl = $described['managedFilename'] !== null
                 ? ($urls->managedPublicUrl($collection, $described['managedFilename']) ?? ('/website-images/' . $collection . '/' . rawurlencode($described['managedFilename'])))
                 : $described['previewUrl'];
@@ -52,6 +52,8 @@ final readonly class StorefrontController
                 'title' => $item['title'],
                 'position' => $item['position'],
                 'imageUrl' => $imageUrl,
+                // Other systems can write these tables, so only a valid web address reaches customers.
+                'linkUrl' => $item['linkUrl'] === null ? null : $urls->validateClickUrl($item['linkUrl'], PHP_INT_MAX, false)['url'],
             ];
         }
 

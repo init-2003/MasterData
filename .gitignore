@@ -22,3 +22,6 @@
 
 # Local frontend verification scratch folder
 /.verify-frontend/
+
+# IDE settings (data source files can contain real server addresses)
+/.idea/

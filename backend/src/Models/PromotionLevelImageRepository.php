@@ -40,24 +40,24 @@ final class PromotionLevelImageRepository extends WebsiteImageRepository
         $level = self::requireLevel($level);
         $hint = $this->demo ? '' : ' WITH (UPDLOCK, HOLDLOCK)';
         // New rows go to the end of their own level; Status keeps its database default.
-        $query = $this->db->prepare("INSERT INTO {$this->table} ({$this->titleColumn}, Sort_Order, Is_Active, Image_Url, Customer_Lavel, Level_Name, Updated_At)
-            SELECT ?, COALESCE(MAX(Sort_Order), 0) + 1, ?, ?, ?, ?, {$this->now} FROM {$this->table}{$hint} WHERE Customer_Lavel = ?");
-        $query->execute([$title === '' ? null : $title, $active, $image, $level['code'], $level['name'], $level['code']]);
+        $query = $this->db->prepare("INSERT INTO {$this->table} ({$this->titleColumn}, Sort_Order, Is_Active, Image_Url, {$this->linkColumn}, Customer_Lavel, Level_Name, Updated_At)
+            SELECT ?, COALESCE(MAX(Sort_Order), 0) + 1, ?, ?, ?, ?, ?, {$this->now} FROM {$this->table}{$hint} WHERE Customer_Lavel = ?");
+        $query->execute([$title === '' ? null : $title, $active, $image, $linkUrl, $level['code'], $level['name'], $level['code']]);
     }
 
-    public function update(int $id, string $expected, string $title, int $active, ?string $image, ?string $linkUrl = null, bool $updateLinkUrl = false, ?array $level = null): bool
+    public function update(int $id, string $expected, string $title, int $active, ?string $image, ?string $linkUrl = null, ?array $level = null): bool
     {
         $level = self::requireLevel($level);
-        return $this->change($id, $expected, function (array $item) use ($id, $title, $active, $image, $level): void {
+        return $this->change($id, $expected, function (array $item) use ($id, $title, $active, $image, $linkUrl, $level): void {
             // Moving to another level appends the row to the end of that level.
             $query = $this->db->prepare("UPDATE {$this->table}
-                SET {$this->titleColumn} = ?, Is_Active = ?, Image_Url = ?, Customer_Lavel = ?, Level_Name = ?,
+                SET {$this->titleColumn} = ?, Is_Active = ?, Image_Url = ?, {$this->linkColumn} = ?, Customer_Lavel = ?, Level_Name = ?,
                     Sort_Order = CASE WHEN Customer_Lavel = ? THEN Sort_Order
                         ELSE (SELECT COALESCE(MAX(Sort_Order), 0) + 1 FROM {$this->table} WHERE Customer_Lavel = ?) END,
                     Updated_At = {$this->now}
                 WHERE {$this->idColumn} = ?");
             $query->execute([
-                $title === '' ? null : $title, $active, $image ?? $item['path'],
+                $title === '' ? null : $title, $active, $image ?? $item['path'], $linkUrl,
                 $level['code'], $level['name'], $level['code'], $level['code'], $id,
             ]);
         });

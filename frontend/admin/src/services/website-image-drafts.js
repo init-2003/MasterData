@@ -22,6 +22,7 @@ export function readWebsiteImageDraft(username, menu) {
           active: draft.fields.active,
           mode,
           imageUrl,
+          linkUrl: typeof draft.fields.linkUrl === 'string' ? draft.fields.linkUrl : (draft.item.linkUrl ?? ''),
           // Only customer-level menus carry a level.
           ...(typeof draft.fields.level === 'string' ? { level: draft.fields.level } : {}),
         },
@@ -42,6 +43,7 @@ export function newWebsiteImageDraft(item) {
       active: Boolean(item.active),
       mode,
       imageUrl: mode === 'url' ? (item.imageUrl ?? '') : '',
+      linkUrl: item.linkUrl ?? '',
       ...(typeof item.level === 'string' ? { level: item.level } : {}),
     },
     fileName: null,

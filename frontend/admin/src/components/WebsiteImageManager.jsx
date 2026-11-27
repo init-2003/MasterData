@@ -276,6 +276,7 @@ export function WebsiteImageManager({ app, menu, editorOpen, setEditorOpen }) {
       else if (!body.get('image')?.size) body.delete('image');
     }
     body.set('active', body.has('active') ? '1' : '0');
+    body.set('linkUrl', options.linkUrl ?? String(body.get('linkUrl') ?? '').trim());
     const editing = editorSession.draft.item;
     if (editing.id) {
       body.set('id', editing.id);
@@ -305,6 +306,10 @@ export function WebsiteImageManager({ app, menu, editorOpen, setEditorOpen }) {
         showFormError('โดเมนของลิงก์ภาพไม่ได้อยู่ในรายการที่ผู้ดูแลอนุญาต');
       } else if (error.message === 'image_url_too_long') {
         showFormError('ลิงก์ภาพยาวเกินขนาดคอลัมน์ที่บันทึกได้ กรุณาย่อชื่อไฟล์หรือใช้ลิงก์ที่สั้นลง');
+      } else if (error.message === 'invalid_link_url') {
+        showFormError('กรุณากรอกลิงก์เมื่อกดภาพ http:// หรือ https:// ที่ถูกต้อง');
+      } else if (error.message === 'link_url_too_long') {
+        showFormError('ลิงก์เมื่อกดภาพยาวเกินขนาดที่บันทึกได้ กรุณาใช้ลิงก์ที่สั้นลง');
       } else if (error.message === 'invalid_level') {
         showFormError('ไม่พบระดับลูกค้าที่เลือก กรุณาเลือกระดับลูกค้าอีกครั้ง');
       } else if (error.message === 'public_url_not_configured') {

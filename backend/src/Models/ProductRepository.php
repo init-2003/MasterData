@@ -89,15 +89,19 @@ final class ProductRepository
     }
 
     /**
+     * Storefront search. The two flags serve the product rows and leave the default result unchanged.
+     *
+     * @param bool $imagesFirst Lists products that have a saved image before the others.
+     * @param bool $excludeLowPrice Leaves out products priced 1 baht or less, which are placeholder entries.
      * @return array{
-     *     items: list<array{id: string|null, code: string|null, name: string|null, category: string|null, unit: string|null, price: string|null, image1: string|null, image2: string|null}>,
+     *     items: list<array{id: string|null, code: string|null, name: string|null, brand: string|null, category: string|null, unit: string|null, price: string|null, image1: string|null, image2: string|null}>,
      *     page: int,
      *     pageSize: int,
      *     total: int,
      *     totalPages: int,
      * }
      */
-    public function publicSearch(string $search, int $page, string $type = '', string $selectedUnit = '', int $pageSize = 24): array
+    public function publicSearch(string $search, int $page, string $type = '', string $selectedUnit = '', int $pageSize = 24, bool $imagesFirst = false, bool $excludeLowPrice = false): array
     {
         $demo = $this->config->demo();
         $table = $demo ? '[products]' : $this->configuredTable();
@@ -108,6 +112,7 @@ final class ProductRepository
         $category = $this->column('CATEGORY', 'category');
         $unit = $this->column('UNIT', 'unit');
         $price = $this->column('PRICE', 'price');
+        $brand = $this->column('BRAND', 'brand') ?? 'NULL';
         $image1 = $demo ? '[image1]' : '[Trade_Image1]';
         $image2 = $demo ? '[image2]' : '[Trade_Image2]';
         $cast = $demo ? 'TEXT' : 'NVARCHAR(4000)';
@@ -131,6 +136,10 @@ final class ProductRepository
             $clauses[] = "LTRIM(RTRIM({$unit})) = ?";
             $parameters[] = $selectedUnit;
         }
+        if ($excludeLowPrice) {
+            if ($price === null) throw new RuntimeException('Product price is not configured');
+            $clauses[] = $demo ? "CAST({$price} AS REAL) > 1" : "CAST({$price} AS DECIMAL(19, 4)) > 1";
+        }
         $where = $clauses === [] ? '' : ' WHERE ' . implode(' AND ', $clauses);
         $size = min(max(1, $pageSize), 60);
         $count = $demo ? 'COUNT(*)' : 'COUNT_BIG(*)';
@@ -148,8 +157,11 @@ final class ProductRepository
         }
         $price = $price === null ? 'NULL' : "CAST({$price} AS {$cast})";
 
-        $select = "SELECT {$id} AS [id], {$code} AS [code], {$name} AS [name], {$category} AS [category], {$unit} AS [unit], {$price} AS [price], {$image1} AS [image1], {$image2} AS [image2]";
+        $select = "SELECT {$id} AS [id], {$code} AS [code], {$name} AS [name], {$brand} AS [brand], {$category} AS [category], {$unit} AS [unit], {$price} AS [price], {$image1} AS [image1], {$image2} AS [image2]";
         $order = $id === $code ? $id : "{$code}, {$id}";
+        if ($imagesFirst) {
+            $order = "CASE WHEN NULLIF(LTRIM(RTRIM({$image1})), '') IS NULL AND NULLIF(LTRIM(RTRIM({$image2})), '') IS NULL THEN 1 ELSE 0 END, {$order}";
+        }
         $itemsQuery = $this->database->prepare("{$select} FROM {$table}{$where} ORDER BY {$order} {$pagination}");
         $itemsQuery->execute($parameters);
         $items = [];
@@ -160,6 +172,7 @@ final class ProductRepository
                 'id' => $norm($row['id'] ?? null),
                 'code' => $norm($row['code'] ?? null),
                 'name' => $norm($row['name'] ?? null),
+                'brand' => $norm($row['brand'] ?? null),
                 'category' => $norm($row['category'] ?? null),
                 'unit' => $norm($row['unit'] ?? null),
                 'price' => $norm($row['price'] ?? null),
@@ -406,7 +419,7 @@ final class ProductRepository
     private function column(string $setting, string $demoColumn, bool $required = false): ?string
     {
         $key = 'DB_PRODUCT_' . $setting;
-        $defaults = ['ID' => 'Trade_Id', 'CODE' => 'Trade_Id', 'NAME' => 'Trade_Name', 'BARCODE' => '', 'CATEGORY' => 'Type_Name', 'UNIT' => 'Unit_Name', 'PRICE' => 'Sale_Price1'];
+        $defaults = ['ID' => 'Trade_Id', 'CODE' => 'Trade_Id', 'NAME' => 'Trade_Name', 'BARCODE' => '', 'CATEGORY' => 'Type_Name', 'UNIT' => 'Unit_Name', 'PRICE' => 'Sale_Price1', 'BRAND' => 'Brand_NAME'];
         $name = $this->config->demo() ? $demoColumn : $this->config->value($key, $defaults[$setting] ?? '');
         if ($required && $name === '') throw new RuntimeException('Missing configuration: ' . $key);
 

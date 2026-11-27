@@ -8,11 +8,36 @@ function isValidImageHost(host) {
   return /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/.test(host);
 }
 
+// The address that opens when a customer clicks an image. Empty is allowed; the API checks it again.
+export function validateClickUrl(raw, { maxLength = 255 } = {}) {
+  const value = String(raw ?? '').trim();
+  if (!value) return { valid: true, url: '', error: '' };
+  const fail = (error) => ({ valid: false, url: '', error });
+  // eslint-disable-next-line no-control-regex -- addresses with control characters are rejected on purpose
+  if (!/^https?:\/\/[^/]/i.test(value) || /[\x00-\x20\x7F\\]/.test(value)) {
+    return fail('ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https:// และไม่มีช่องว่าง');
+  }
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return fail('รูปแบบลิงก์ไม่ถูกต้อง');
+  }
+  if (parsed.username || parsed.password || !isValidImageHost(parsed.hostname.toLowerCase().replace(/\.$/, ''))) {
+    return fail('ชื่อโดเมนของลิงก์ไม่ถูกต้อง');
+  }
+  if (maxLength > 0 && value.length > maxLength) {
+    return fail(`ลิงก์ยาวเกินขนาดที่บันทึกได้ (สูงสุด ${maxLength.toLocaleString('th-TH')} ตัวอักษร)`);
+  }
+  return { valid: true, url: value, error: '' };
+}
+
 export function validateWebsiteImageUrl(raw, { allowedHosts = [], maxLength = 500, asciiOnly = false } = {}) {
   const value = String(raw ?? '').trim();
   if (!value) {
     return { valid: false, url: '', error: 'กรุณากรอกลิงก์ภาพ (http:// หรือ https://)' };
   }
+  // eslint-disable-next-line no-control-regex -- addresses with control characters are rejected on purpose
   if (/[\x00-\x20\x7F]/.test(value)) {
     return { valid: false, url: '', error: 'ลิงก์ภาพต้องไม่มีช่องว่างหรืออักขระควบคุม' };
   }

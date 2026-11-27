@@ -14,7 +14,7 @@ export function ProductThumbnail({ id, version, large = false }) {
     probe.referrerPolicy = 'no-referrer';
     probe.onload = () => { if (active) setSlots((prev) => ({ ...prev, 2: 'loaded' })); };
     probe.onerror = () => { if (active) setSlots((prev) => ({ ...prev, 2: 'failed' })); };
-    probe.src = slotUrl(2);
+    probe.src = adminApiUrl('product-image', { id, slot: '2', v: String(version) });
     return () => { active = false; };
   }, [id, version]);
 

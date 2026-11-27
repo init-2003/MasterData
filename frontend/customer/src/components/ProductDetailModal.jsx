@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ImageOff, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { display, price } from '../../../shared/utils/format.js';
+import { ProductImage } from './ProductImage.jsx';
 
-export function ProductDetailModal({ item, loading, error, onClose, onRetry }) {
+export function ProductDetailModal({ item, loading, error, notFound = false, homeLink, onClose, onRetry }) {
+  const open = Boolean(item || loading || error || notFound);
   const [selectedImage, setSelectedImage] = useState(0);
   const headingRef = useRef(null);
 
@@ -11,16 +13,16 @@ export function ProductDetailModal({ item, loading, error, onClose, onRetry }) {
   }, [item?.id]);
 
   useEffect(() => {
-    if (!item && !loading && !error) return undefined;
+    if (!open) return undefined;
     headingRef.current?.focus();
     const onKeyDown = (event) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [item, loading, error, onClose]);
+  }, [open, item, onClose]);
 
-  if (!item && !loading && !error) return null;
+  if (!open) return null;
   const images = item?.images ?? [];
   const activeSrc = images[selectedImage] ?? images[0] ?? '';
 
@@ -38,12 +40,11 @@ export function ProductDetailModal({ item, loading, error, onClose, onRetry }) {
         {error && <div className="store-alert" role="alert">
           โหลดรายละเอียดสินค้าไม่สำเร็จ <button type="button" onClick={onRetry}>ลองอีกครั้ง</button>
         </div>}
-        {item && !loading && !error && <>
+        {notFound && <div className="store-alert" role="alert">ไม่พบสินค้านี้ {homeLink}</div>}
+        {item && !loading && !error && !notFound && <>
           <div className="detail-gallery">
             <div className="detail-main-image">
-              {activeSrc
-                ? <img src={activeSrc} alt={display(item.name)} referrerPolicy="no-referrer" />
-                : <span className="image-empty"><ImageOff aria-hidden="true" /><span>ยังไม่มีรูปสินค้า</span></span>}
+              <ProductImage src={activeSrc} alt={display(item.name)} />
             </div>
             {images.length > 1 && <div className="detail-thumbs">
               {images.map((src, idx) => (

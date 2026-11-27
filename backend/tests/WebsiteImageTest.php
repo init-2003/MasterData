@@ -168,18 +168,57 @@ it('checks active managed images and enforces per-table URL lengths in WebsiteIm
     expect($deactivated)->not->toBeNull()
         ->and($bannerRepo->hasActiveManagedImage([$fullUrl]))->toBeFalse();
 
-    // Link_Url storage on promo tables (Image_Url = '', Link_Url = external URL; switching to upload clears Link_Url to NULL)
-    $bannerRepo->add('แบนเนอร์ลิงก์', 1, '', 'https://cdn.example.com/promo-link.jpg');
-    $allBanners = $bannerRepo->items();
-    $linkBanner = $allBanners[2];
-    expect($linkBanner['path'])->toBe('')
-        ->and($linkBanner['linkUrl'])->toBe('https://cdn.example.com/promo-link.jpg');
+    // Image_Url is the only image address: a click link is never shown as the picture.
+    $bannerRepo->add('แถวไม่มีรูป', 1, '', 'https://example.com/sale');
+    $withoutImage = $bannerRepo->items()[2];
+    expect($withoutImage['path'])->toBe('')
+        ->and($withoutImage['linkUrl'])->toBe('https://example.com/sale');
 
-    $switched = $bannerRepo->update((int) $linkBanner['id'], $linkBanner['revision'], 'เปลี่ยนเป็นอัปโหลด', 1, $fullUrl, null, true);
-    expect($switched)->toBeTrue();
+    expect($bannerRepo->update((int) $withoutImage['id'], $withoutImage['revision'], 'ใส่รูป', 1, 'https://cdn.example.com/promo.jpg', 'https://example.com/sale'))->toBeTrue();
     $reloaded = $bannerRepo->items()[2];
-    expect($reloaded['path'])->toBe($fullUrl)
-        ->and($reloaded['linkUrl'])->toBeNull();
+    expect($db->query("SELECT Image_Url, Link_Url FROM Web_Promo_WelCome WHERE Promo_Id = {$reloaded['id']}")->fetch())
+        ->toBe(['Image_Url' => 'https://cdn.example.com/promo.jpg', 'Link_Url' => 'https://example.com/sale']);
+});
+
+it('stores the click link of every website image collection and detects a change to it', function () {
+    $db = new PDO('sqlite::memory:', options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+    $db->exec((string) file_get_contents(dirname(__DIR__, 2) . '/database/demo.sql'));
+    $level = ['code' => '2', 'name' => 'ขายส่ง 1'];
+
+    foreach (['promo-banner' => 'Link_Url', 'promo-sale' => 'Link_Url', 'carousel' => 'Btn1_Link', 'promotion-level' => 'Link_Url'] as $collection => $column) {
+        $repo = WebsiteImageRepository::for($db, true, $collection);
+        $table = WebsiteImageRepository::COLLECTIONS[$collection]['table'];
+        $levelValue = $repo->hasLevel() ? $level : null;
+        $repo->add('ภาพ', 1, 'a.png', 'https://example.com/a', $levelValue);
+        $item = $repo->items()[0];
+        expect($repo->linkColumn())->toBe($column)
+            ->and($item['linkUrl'])->toBe('https://example.com/a')
+            ->and($db->query("SELECT {$column} FROM {$table}")->fetchColumn())->toBe('https://example.com/a');
+
+        expect($repo->update((int) $item['id'], $item['revision'], 'ภาพ', 1, null, null, $levelValue))->toBeTrue()
+            ->and($repo->items()[0]['linkUrl'])->toBeNull();
+
+        // A link changed by someone else makes the old revision stale.
+        $stale = $repo->items()[0];
+        $db->exec("UPDATE {$table} SET {$column} = 'https://example.com/other'");
+        expect($repo->update((int) $stale['id'], $stale['revision'], 'ภาพ', 1, null, null, $levelValue))->toBeFalse();
+    }
+
+    expect(WebsiteImageRepository::for($db, true, 'promotion-level')->linkUrlColumnSpec()['maxLength'])->toBe(255)
+        ->and(WebsiteImageRepository::for($db, true, 'carousel')->linkUrlColumnSpec()['maxLength'])->toBe(500);
+});
+
+it('accepts only web addresses as click links', function () {
+    $config = new Config(sys_get_temp_dir());
+    $urls = new WebsiteImageUrl($config, new ProductImage($config, 'website-images'));
+
+    foreach (['https://example.com', 'http://shop.example.com/', 'https://line.me/R/ti/p/@demo', 'https://example.com/โปร?a=1#top'] as $good) {
+        expect($urls->validateClickUrl($good, 255))->toBe(['url' => $good, 'error' => null]);
+    }
+    foreach (['', 'javascript:alert(1)', 'data:text/html,x', '//example.com/a', 'example.com', 'https:///a', 'https://user:pw@example.com/', 'https://exa mple.com', 'https:\\\\example.com'] as $bad) {
+        expect($urls->validateClickUrl($bad, 255)['error'])->toBe('invalid_link_url');
+    }
+    expect($urls->validateClickUrl('https://example.com/' . str_repeat('a', 300), 255)['error'])->toBe('link_url_too_long');
 });
 
 it('stores promotion-level images per customer level and keeps ordering within each level', function () {
@@ -207,7 +246,7 @@ it('stores promotion-level images per customer level and keeps ordering within e
 
     $repo = WebsiteImageRepository::for($db, true, 'promotion-level');
     expect($repo->hasLevel())->toBeTrue()
-        ->and($repo->hasLinkUrl())->toBeFalse()
+        ->and($repo->linkColumn())->toBe('Link_Url')
         ->and($repo->imageUrlColumnSpec())->toBe(['maxLength' => 500, 'utf16' => true])
         ->and((WebsiteImageRepository::for($db, true, 'promo-sale'))->hasLevel())->toBeFalse();
 
@@ -231,11 +270,11 @@ it('stores promotion-level images per customer level and keeps ordering within e
     expect(fn () => $repo->add('x', 1, 'x.jpg'))->toThrow(InvalidArgumentException::class);
 
     // Moving a row to another level appends it there; staying in the same level keeps its position.
-    expect($repo->update((int) $added['id'], $added['revision'], 'ย้ายระดับ', 1, null, null, false, $wholesale2))->toBeTrue();
+    expect($repo->update((int) $added['id'], $added['revision'], 'ย้ายระดับ', 1, null, null, $wholesale2))->toBeTrue();
     $moved = $repo->items(level: '3')[2];
     expect($moved)->toMatchArray(['id' => $added['id'], 'title' => 'ย้ายระดับ', 'position' => 3, 'level' => '3', 'levelName' => 'ขายส่ง 2', 'path' => 'new-level2.jpg'])
-        ->and($repo->update((int) $moved['id'], $added['revision'], 'เก่า', 1, null, null, false, $wholesale2))->toBeFalse();
-    expect($repo->update((int) $moved['id'], $moved['revision'], 'คงระดับ', 0, 'replaced.webp', null, false, $wholesale2))->toBeTrue()
+        ->and($repo->update((int) $moved['id'], $added['revision'], 'เก่า', 1, null, null, $wholesale2))->toBeFalse();
+    expect($repo->update((int) $moved['id'], $moved['revision'], 'คงระดับ', 0, 'replaced.webp', null, $wholesale2))->toBeTrue()
         ->and($repo->items(level: '3')[2])->toMatchArray(['title' => 'คงระดับ', 'position' => 3, 'active' => false, 'path' => 'replaced.webp']);
 
     // Reordering covers exactly one level and leaves the other levels untouched.
@@ -254,7 +293,7 @@ it('stores promotion-level images per customer level and keeps ordering within e
         ->and($repo->hasActiveManagedImage(['Promotionlevel_1773857819_5529.jpg']))->toBeFalse();
 });
 
-it('treats promotion-level Image_Url values as file names in the website image store', function () {
+it('reads promotion-level Image_Url as a full URL and still accepts older file-name rows', function () {
     $root = sys_get_temp_dir() . '/sptc-level-url-' . bin2hex(random_bytes(8));
     mkdir($root, 0700, true);
     $envKeys = ['APP_MODE', 'APP_HTTPS', 'APP_PUBLIC_ORIGIN', 'APP_BASE_PATH', 'WEBSITE_LEGACY_IMAGE_BASE_URL'];
@@ -270,8 +309,15 @@ it('treats promotion-level Image_Url values as file names in the website image s
         $config = new Config($root);
         $urls = new WebsiteImageUrl($config, new ProductImage($config, 'website-images'));
 
-        expect(WebsiteImageUrl::storesFilename('promotion-level'))->toBeTrue()
-            ->and(WebsiteImageUrl::storesFilename('promo-sale'))->toBeFalse()
+        $full = 'https://assets.example.com/website-images/promotion-level/level.png';
+        expect($urls->managedPublicUrl('promotion-level', 'level.png'))->toBe($full)
+            ->and($urls->describe('promotion-level', $full))->toBe([
+                'sourceType' => 'upload', 'managedFilename' => 'level.png', 'previewUrl' => null, 'imageUrl' => $full,
+            ])
+            ->and($urls->managedLookupCandidates('promotion-level', 'level.png'))->toContain($full, 'level.png');
+
+        expect(WebsiteImageUrl::hasBareFilenames('promotion-level'))->toBeTrue()
+            ->and(WebsiteImageUrl::hasBareFilenames('promo-sale'))->toBeFalse()
             ->and($urls->parseManagedFilename('promotion-level', 'Promotionlevel_1773857819_5529.jpg'))->toBe('Promotionlevel_1773857819_5529.jpg')
             ->and($urls->parseManagedFilename('promotion-level', 'nested/file.jpg'))->toBeNull()
             ->and($urls->parseManagedFilename('promotion-level', 'file.gif'))->toBeNull()

@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS products (
     note TEXT,
     short_note TEXT,
     image1 TEXT,
-    image2 TEXT
+    image2 TEXT,
+    brand TEXT
 );
 
 CREATE TABLE IF NOT EXISTS types (
@@ -55,6 +56,7 @@ CREATE TABLE IF NOT EXISTS Web_Carousel (
     Carousel_Id INTEGER PRIMARY KEY,
     Slide_Title TEXT,
     Image_Url TEXT NOT NULL,
+    Btn1_Link TEXT,
     Sort_Order INTEGER DEFAULT 1,
     Is_Active INTEGER DEFAULT 1,
     Created_At TEXT DEFAULT CURRENT_TIMESTAMP,

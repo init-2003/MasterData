@@ -22,15 +22,16 @@ $db->exec($schema);
 $columnQuery = $db->query('PRAGMA table_info(products)');
 if ($columnQuery === false) throw new RuntimeException('Unable to inspect demo products');
 $columns = $columnQuery->fetchAll(PDO::FETCH_COLUMN, 1);
-foreach (['image1', 'image2', 'note', 'short_note'] as $column) {
+foreach (['image1', 'image2', 'note', 'short_note', 'brand'] as $column) {
     if (!in_array($column, $columns, true)) $db->exec("ALTER TABLE products ADD COLUMN {$column} TEXT");
 }
-foreach (['Web_Promo_WelCome', 'Web_Promo_Sale'] as $websiteTable) {
+// Demo databases created earlier gain the click-link columns.
+foreach (['Web_Promo_WelCome' => 'Link_Url', 'Web_Promo_Sale' => 'Link_Url', 'Web_Carousel' => 'Btn1_Link'] as $websiteTable => $linkColumn) {
     $websiteColumnsQuery = $db->query("PRAGMA table_info({$websiteTable})");
     if ($websiteColumnsQuery === false) throw new RuntimeException("Unable to inspect demo {$websiteTable}");
     $websiteColumns = $websiteColumnsQuery->fetchAll(PDO::FETCH_COLUMN, 1);
-    if (!in_array('Link_Url', $websiteColumns, true)) {
-        $db->exec("ALTER TABLE {$websiteTable} ADD COLUMN Link_Url TEXT");
+    if (!in_array($linkColumn, $websiteColumns, true)) {
+        $db->exec("ALTER TABLE {$websiteTable} ADD COLUMN {$linkColumn} TEXT");
     }
 }
 $products = [

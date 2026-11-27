@@ -4,5 +4,5 @@
   try {
     var theme = localStorage.getItem('sptc.theme');
     if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
-  } catch (error) { /* Follow the device setting when storage is unavailable. */ }
+  } catch { /* Follow the device setting when storage is unavailable. */ }
 }());

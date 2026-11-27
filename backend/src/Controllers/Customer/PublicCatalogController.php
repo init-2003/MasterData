@@ -26,8 +26,11 @@ final readonly class PublicCatalogController
         $unit = $_GET['unit'] ?? '';
         $rawPage = $_GET['page'] ?? '1';
         $rawPageSize = $_GET['pageSize'] ?? '24';
+        $sort = $_GET['sort'] ?? '';
+        $excludeLowPrice = $_GET['excludeLowPrice'] ?? '0';
         if (!is_string($search) || !mb_check_encoding($search, 'UTF-8') || !is_string($type) || !mb_check_encoding($type, 'UTF-8')
-            || !is_string($unit) || !mb_check_encoding($unit, 'UTF-8') || !is_string($rawPage) || !is_string($rawPageSize)) {
+            || !is_string($unit) || !mb_check_encoding($unit, 'UTF-8') || !is_string($rawPage) || !is_string($rawPageSize)
+            || !in_array($sort, ['', 'images-first'], true) || !in_array($excludeLowPrice, ['0', '1'], true)) {
             Api::fail(422, 'invalid_input');
         }
         $search = trim($search);
@@ -43,7 +46,7 @@ final readonly class PublicCatalogController
         $repo = new ProductRepository(Database::connect($this->config), $this->config);
         $storage = new ProductImage($this->config);
         $urls = new ProductImageUrl($this->config, $storage);
-        $result = $repo->publicSearch($search, $page, $type, $unit, $pageSize);
+        $result = $repo->publicSearch($search, $page, $type, $unit, $pageSize, $sort === 'images-first', $excludeLowPrice === '1');
 
         $items = [];
         foreach ($result['items'] as $row) {
@@ -56,6 +59,7 @@ final readonly class PublicCatalogController
                 'id' => $row['id'],
                 'code' => $row['code'],
                 'name' => $row['name'],
+                'brand' => $row['brand'],
                 'category' => $row['category'],
                 'unit' => $row['unit'],
                 'price' => $row['price'],

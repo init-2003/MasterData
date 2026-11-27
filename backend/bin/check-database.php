@@ -56,11 +56,10 @@ try {
             $spec = $websiteRepo->imageUrlColumnSpec();
             $unit = $spec['utf16'] ? 'UTF-16 chars' : 'bytes';
             fwrite(STDOUT, "Website table dbo.{$tableName}.Image_Url max length: {$spec['maxLength']} ({$unit}).\n");
-            if ($websiteRepo->hasLinkUrl()) {
-                $linkSpec = $websiteRepo->linkUrlColumnSpec();
-                $linkUnit = $linkSpec['utf16'] ? 'UTF-16 chars' : 'bytes';
-                fwrite(STDOUT, "Website table dbo.{$tableName}.Link_Url max length: {$linkSpec['maxLength']} ({$linkUnit}).\n");
-            }
+            $linkSpec = $websiteRepo->linkUrlColumnSpec();
+            $linkUnit = $linkSpec['utf16'] ? 'UTF-16 chars' : 'bytes';
+            $websiteRepo->items();
+            fwrite(STDOUT, "Website table dbo.{$tableName}.{$websiteRepo->linkColumn()} max length: {$linkSpec['maxLength']} ({$linkUnit}).\n");
         } catch (Throwable $websiteError) {
             fwrite(STDOUT, "Website table dbo.{$tableName} check skipped ({$websiteError->getCode()}).\n");
         }

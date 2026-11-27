@@ -9,8 +9,8 @@ use Sptc\MasterData\Core\Config;
 final readonly class WebsiteImageUrl
 {
     public const PUBLIC_QUERY_PARAM = 'website-image';
-    /** Collections whose Image_Url holds only the uploaded file name, as in Web_Promotion_Level. */
-    private const FILENAME_COLLECTIONS = ['promotion-level'];
+    /** Collections with rows from the earlier system whose Image_Url holds only the file name. New uploads save a full URL. */
+    private const BARE_FILENAME_COLLECTIONS = ['promotion-level'];
 
     public function __construct(
         private Config $config,
@@ -18,9 +18,9 @@ final readonly class WebsiteImageUrl
     ) {
     }
 
-    public static function storesFilename(string $collection): bool
+    public static function hasBareFilenames(string $collection): bool
     {
-        return in_array($collection, self::FILENAME_COLLECTIONS, true);
+        return in_array($collection, self::BARE_FILENAME_COLLECTIONS, true);
     }
 
     public function publicOrigin(): ?string
@@ -154,7 +154,7 @@ final readonly class WebsiteImageUrl
             return [];
         }
         $candidates = ['website-images/' . $collection . '/' . $filename];
-        if (self::storesFilename($collection)) {
+        if (self::hasBareFilenames($collection)) {
             $candidates[] = $filename;
         }
         $canonical = $this->managedPublicUrl($collection, $filename);
@@ -171,7 +171,7 @@ final readonly class WebsiteImageUrl
 
     public function parseManagedFilename(string $collection, string $imageUrl): ?string
     {
-        if (self::storesFilename($collection) && !$this->isHttpUrl($imageUrl)) {
+        if (self::hasBareFilenames($collection) && !$this->isHttpUrl($imageUrl)) {
             return $imageUrl !== '' && !str_contains($imageUrl, '/') && $this->images->filenameMediaType($imageUrl) !== null
                 ? $imageUrl
                 : null;
@@ -260,6 +260,35 @@ final readonly class WebsiteImageUrl
         return ['url' => $normalized, 'error' => null];
     }
 
+    /**
+     * Checks the address that opens when a customer clicks an image. Any web page is allowed,
+     * so a bare domain and a #section are fine, and the image host list does not apply.
+     *
+     * @return array{url: string, error: null}|array{url: null, error: 'invalid_link_url'|'link_url_too_long'}
+     */
+    public function validateClickUrl(string $raw, int $maxLength, bool $utf16Units = true): array
+    {
+        $url = trim($raw);
+        $invalid = ['url' => null, 'error' => 'invalid_link_url'];
+        if (!mb_check_encoding($url, 'UTF-8') || preg_match('/[\x00-\x20\x7F]/', $url) || str_contains($url, '\\')
+            || preg_match('~\Ahttps?://[^/]~i', $url) !== 1) {
+            return $invalid;
+        }
+        $parts = parse_url($url);
+        if (!is_array($parts) || isset($parts['user']) || isset($parts['pass'])) {
+            return $invalid;
+        }
+        $host = isset($parts['host']) ? rtrim(strtolower($parts['host']), '.') : '';
+        if ($host === '' || (!self::isValidHostname($host) && filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false)) {
+            return $invalid;
+        }
+        if (!self::fitsLength($url, $maxLength, $utf16Units)) {
+            return ['url' => null, 'error' => 'link_url_too_long'];
+        }
+
+        return ['url' => $url, 'error' => null];
+    }
+
     public function isHttpUrl(string $value): bool
     {
         return preg_match('~\Ahttps?://~i', trim($value)) === 1;
@@ -273,27 +302,17 @@ final readonly class WebsiteImageUrl
      *     imageUrl: string|null,
      * }
      */
-    public function describe(string $collection, string $stored, ?string $linkUrl = null): array
+    public function describe(string $collection, string $stored): array
     {
-        if (trim($stored) === '' && $linkUrl !== null && trim($linkUrl) !== '') {
-            $trimmedLink = trim($linkUrl);
-            $validated = $this->validateExternalUrl($trimmedLink, PHP_INT_MAX, false);
-            return [
-                'sourceType' => 'url',
-                'managedFilename' => null,
-                'previewUrl' => $validated['url'],
-                'imageUrl' => $trimmedLink,
-            ];
-        }
-
         $managedFilename = $this->parseManagedFilename($collection, $stored);
         if ($managedFilename !== null) {
             $isLegacyManaged = str_starts_with($stored, 'website-images/' . $collection . '/');
+            $isBareFilename = self::hasBareFilenames($collection) && $stored === $managedFilename;
             return [
                 'sourceType' => 'upload',
                 'managedFilename' => $managedFilename,
                 'previewUrl' => null,
-                'imageUrl' => self::storesFilename($collection)
+                'imageUrl' => $isBareFilename
                     ? $this->managedPublicUrl($collection, $managedFilename)
                     : ($isLegacyManaged ? null : $stored),
             ];

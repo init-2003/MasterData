@@ -11,6 +11,7 @@ use Sptc\MasterData\Core\Database;
 use Sptc\MasterData\Models\CustomerLevelRepository;
 use Sptc\MasterData\Models\WebsiteImageRepository;
 use Sptc\MasterData\Services\ProductImage;
+use Sptc\MasterData\Services\PublicImageResponse;
 use Sptc\MasterData\Services\Session;
 use Sptc\MasterData\Services\WebsiteImageUrl;
 use Throwable;
@@ -90,7 +91,7 @@ final readonly class WebsiteImageController
             Api::fail(404, 'not_found');
         }
 
-        self::streamFile($path, $type);
+        PublicImageResponse::send($path, $type, 'not_found');
     }
 
     public function items(): never
@@ -99,8 +100,7 @@ final readonly class WebsiteImageController
         $linkColumnSpec = $this->repository->linkUrlColumnSpec();
         $hasLevel = $this->levels !== null;
         $config = [
-            // Level collections store only the file name, so uploads do not need a public origin.
-            'uploadEnabled' => $hasLevel || $this->urls->publicImageBase() !== null,
+            'uploadEnabled' => $this->urls->publicImageBase() !== null,
             'allowedImageHosts' => $this->urls->allowedHosts(),
             'maxImageUrlLength' => $imageColumnSpec['maxLength'],
             'maxLinkUrlLength' => $linkColumnSpec['maxLength'],
@@ -182,19 +182,33 @@ final readonly class WebsiteImageController
             }
         }
 
+        // The address that opens when a customer clicks the image. Leaving the field out keeps the current one.
+        $rawLinkUrl = $_POST['linkUrl'] ?? null;
+        if ($rawLinkUrl !== null && !is_string($rawLinkUrl)) {
+            Api::fail(400, 'invalid_input');
+        }
+        $linkValue = $existing['linkUrl'] ?? null;
+        if ($rawLinkUrl !== null) {
+            $linkValue = null;
+            if (trim($rawLinkUrl) !== '') {
+                $linkSpec = $this->repository->linkUrlColumnSpec();
+                $linkCheck = $this->urls->validateClickUrl($rawLinkUrl, $linkSpec['maxLength'], $linkSpec['utf16']);
+                if ($linkCheck['error'] !== null) {
+                    Api::fail(400, $linkCheck['error']);
+                }
+                $linkValue = $linkCheck['url'];
+            }
+        }
+
         if ($source === 'url') {
-            $linkColumnSpec = $this->repository->linkUrlColumnSpec();
-            $validation = $this->urls->validateExternalUrl($rawImageUrl ?? '', $linkColumnSpec['maxLength'], $linkColumnSpec['utf16']);
+            $imageSpec = $this->repository->imageUrlColumnSpec();
+            $validation = $this->urls->validateExternalUrl($rawImageUrl ?? '', $imageSpec['maxLength'], $imageSpec['utf16']);
             if ($validation['error'] !== null) {
                 Api::fail(400, $validation['error']);
             }
-            $newUrl = $validation['url'];
-            $useLinkColumn = $this->repository->hasLinkUrl();
-            $imageValue = $useLinkColumn ? '' : $newUrl;
-            $linkValue = $useLinkColumn ? $newUrl : null;
             if ($id === null) {
-                $this->repository->add($title, (int) $active, $imageValue, $linkValue, $level);
-            } elseif (!$this->repository->update($id, $expected, $title, (int) $active, $imageValue, $linkValue, $useLinkColumn, $level)) {
+                $this->repository->add($title, (int) $active, $validation['url'], $linkValue, $level);
+            } elseif (!$this->repository->update($id, $expected, $title, (int) $active, $validation['url'], $linkValue, $level)) {
                 Api::fail(409, 'image_conflict');
             }
 
@@ -205,30 +219,28 @@ final readonly class WebsiteImageController
         $newRelative = null;
         $newImageUrl = null;
         if ($upload !== null) {
-            $storesFilename = WebsiteImageUrl::storesFilename($this->collection);
-            if (!$storesFilename && $this->urls->publicImageBase() === null) {
+            if ($this->urls->publicImageBase() === null) {
                 Api::fail(400, 'public_url_not_configured');
             }
             $newRelative = $this->upload($upload);
             $filename = substr($newRelative, strlen($this->collection . '/'));
-            // Web_Promotion_Level keeps only the file name, matching its existing rows.
-            $storedValue = $storesFilename ? $filename : $this->urls->managedPublicUrl($this->collection, $filename);
+            $storedValue = $this->urls->managedPublicUrl($this->collection, $filename);
             if ($storedValue === null || !WebsiteImageUrl::fitsLength($storedValue, $columnSpec['maxLength'], $columnSpec['utf16'])) {
                 $this->remove($newRelative);
                 Api::fail(400, 'image_url_too_long');
             }
             $newImageUrl = $storedValue;
-        } elseif ($id === null) {
+        } elseif ($id === null || trim($existing['path']) === '') {
+            // Every saved row needs an image address in Image_Url.
             Api::fail(400, 'invalid_image');
-        } elseif ($this->urls->describe($this->collection, $existing['path'], $existing['linkUrl'])['sourceType'] === 'url') {
+        } elseif ($this->urls->describe($this->collection, $existing['path'])['sourceType'] === 'url') {
             Api::fail(400, 'invalid_image');
         }
 
-        $clearLinkUrl = $this->repository->hasLinkUrl() && $newImageUrl !== null;
         try {
             if ($id === null) {
-                $this->repository->add($title, (int) $active, (string) $newImageUrl, null, $level);
-            } elseif (!$this->repository->update($id, $expected, $title, (int) $active, $newImageUrl, null, $clearLinkUrl, $level)) {
+                $this->repository->add($title, (int) $active, (string) $newImageUrl, $linkValue, $level);
+            } elseif (!$this->repository->update($id, $expected, $title, (int) $active, $newImageUrl, $linkValue, $level)) {
                 if ($newRelative !== null) $this->remove($newRelative);
                 Api::fail(409, 'image_conflict');
             }
@@ -312,17 +324,16 @@ final readonly class WebsiteImageController
 
     /**
      * @param WebsiteImageItem $item
-     * @return array{id: string, title: string, position: int, active: bool, revision: string, level?: string|null, levelName?: string|null, preview: string|null, sourceType: 'upload'|'url'|'legacy', imageUrl: string|null}
+     * @return array{id: string, title: string, position: int, active: bool, revision: string, level?: string|null, levelName?: string|null, preview: string|null, sourceType: 'upload'|'url'|'legacy', imageUrl: string|null, linkUrl: string|null}
      */
     private function publicItem(array $item): array
     {
         $stored = $item['path'];
-        $linkUrl = $item['linkUrl'];
-        unset($item['path'], $item['linkUrl']);
+        unset($item['path']);
         if ($this->levels === null) {
             unset($item['level'], $item['levelName']);
         }
-        $described = $this->urls->describe($this->collection, $stored, $linkUrl);
+        $described = $this->urls->describe($this->collection, $stored);
         $preview = $described['managedFilename'] !== null
             ? '/admin/website-image?' . http_build_query([
                 'collection' => $this->collection, 'id' => $item['id'], 'version' => hash('sha256', $stored),
@@ -330,7 +341,7 @@ final readonly class WebsiteImageController
             : $described['previewUrl'];
         // File names saved by the earlier promotion system may not be in storage yet; preview them from
         // WEBSITE_LEGACY_IMAGE_BASE_URL until the files are copied into storage/website-images/<collection>/.
-        if ($described['managedFilename'] !== null && WebsiteImageUrl::storesFilename($this->collection)
+        if ($described['managedFilename'] !== null && WebsiteImageUrl::hasBareFilenames($this->collection)
             && !$this->managedFileExists($described['managedFilename'])) {
             $preview = $this->urls->legacyPreviewUrl($stored);
         }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
-import { validateWebsiteImageUrl } from '../../admin/src/utils/website-image-url.js';
+import { validateClickUrl, validateWebsiteImageUrl } from '../../admin/src/utils/website-image-url.js';
 import { newWebsiteImageDraft, readWebsiteImageDraft, saveWebsiteImageDraft } from '../../admin/src/services/website-image-drafts.js';
 import { WebsiteImageEditor } from '../../admin/src/components/WebsiteImageEditor.jsx';
 import { WebsiteImagePreview } from '../../admin/src/components/WebsiteImagePreview.jsx';
@@ -75,6 +75,7 @@ it('persists mode and imageUrl in website image drafts and remains backward comp
     active: true,
     mode: 'url',
     imageUrl: 'https://cdn.example.com/slide.jpg',
+    linkUrl: '',
   });
   expect(saveWebsiteImageDraft('operator', 'carousel', urlDraft)).toBe(true);
   expect(readWebsiteImageDraft('operator', 'carousel')).toEqual(urlDraft);
@@ -91,7 +92,29 @@ it('persists mode and imageUrl in website image drafts and remains backward comp
     active: false,
     mode: 'upload',
     imageUrl: '',
+    linkUrl: '',
   });
+});
+
+it('accepts an empty or web click link and keeps it in the editor and its draft', () => {
+  expect(validateClickUrl('  ')).toEqual({ valid: true, url: '', error: '' });
+  for (const good of ['https://example.com', 'http://example.com/a?b=1#c']) {
+    expect(validateClickUrl(good)).toEqual({ valid: true, url: good, error: '' });
+  }
+  for (const bad of ['javascript:alert(1)', 'example.com', '//example.com', 'https://a b.com', 'https://user:pw@example.com']) {
+    expect(validateClickUrl(bad).valid).toBe(false);
+  }
+  expect(validateClickUrl(`https://example.com/${'a'.repeat(60)}`, { maxLength: 40 }).error).toContain('ยาวเกิน');
+
+  const draft = newWebsiteImageDraft({ id: '4', title: 'ภาพ', active: true, sourceType: 'upload', linkUrl: 'https://example.com/sale' });
+  expect(draft.fields.linkUrl).toBe('https://example.com/sale');
+  for (const id of ['carousel', 'promo-banner', 'promo-sale', 'promotion-level']) {
+    const markup = renderToStaticMarkup(<WebsiteImageEditor open draft={draft} username="operator"
+      menu={{ id, title: id, levels: id === 'promotion-level' }} metadataSaved saving={false} error=""
+      onSave={() => {}} onClose={() => {}} />);
+    expect(markup).toContain('ลิงก์เมื่อลูกค้ากดภาพ');
+    expect(markup).toContain('value="https://example.com/sale"');
+  }
 });
 
 it('renders both upload and URL modes in WebsiteImageEditor and sets no-referrer on external previews', () => {
@@ -207,7 +230,7 @@ it('keeps the chosen customer level in website image drafts', () => {
     removeItem: (key) => storage.delete(key),
   });
   const draft = newWebsiteImageDraft({ id: '9', title: '', active: true, sourceType: 'upload', level: '3' });
-  expect(draft.fields).toEqual({ title: '', active: true, mode: 'upload', imageUrl: '', level: '3' });
+  expect(draft.fields).toEqual({ title: '', active: true, mode: 'upload', imageUrl: '', linkUrl: '', level: '3' });
   const changed = { ...draft, fields: { ...draft.fields, level: '2' } };
   expect(saveWebsiteImageDraft('operator', 'promotion-level', changed)).toBe(true);
   expect(readWebsiteImageDraft('operator', 'promotion-level').fields.level).toBe('2');

@@ -75,7 +75,7 @@ export function createCatalog(context) {
       try {
         const data = await request('product-types', { signal: controller.signal });
         if (!controller.signal.aborted) this.types = data.items;
-      } catch (error) {
+      } catch {
         if (!controller.signal.aborted) {
           this.typesError = true;
           this.showToast?.('โหลดประเภทสินค้าไม่ได้ กรุณาลองอีกครั้ง', 'error', { announce: false });
@@ -95,7 +95,7 @@ export function createCatalog(context) {
       try {
         const data = await request('product-units', { signal: controller.signal });
         if (!controller.signal.aborted) this.units = data.items;
-      } catch (error) {
+      } catch {
         if (!controller.signal.aborted) {
           this.unitsError = true;
           this.showToast?.('โหลดหน่วยสินค้าไม่ได้ กรุณาลองอีกครั้ง', 'error', { announce: false });

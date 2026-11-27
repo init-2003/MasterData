@@ -57,7 +57,7 @@ export function createImages(context) {
             missing: !item.exists,
           };
         });
-      } catch (error) {
+      } catch {
         if (!controller.signal.aborted) this.imagesError = true;
       } finally {
         if (context.requests.images === controller) { this.imagesLoading = false; context.requests.images = undefined; }

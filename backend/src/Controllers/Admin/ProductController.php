@@ -11,6 +11,7 @@ use Sptc\MasterData\Core\Api;
 use Sptc\MasterData\Models\ProductRepository;
 use Sptc\MasterData\Services\ProductImage;
 use Sptc\MasterData\Services\ProductImageUrl;
+use Sptc\MasterData\Services\PublicImageResponse;
 use Sptc\MasterData\Services\WebsiteImageUrl;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Validation;
@@ -164,10 +165,7 @@ final readonly class ProductController
         } catch (\InvalidArgumentException) { Api::fail(404, 'image_not_found'); }
         if (is_link($file) || !is_file($file)) Api::fail(404, 'image_not_found');
         $mime = $storage->filenameMediaType(basename($file)) ?? 'image/png';
-        header('Content-Type: ' . $mime);
-        header('Content-Disposition: inline');
-        readfile($file);
-        exit;
+        PublicImageResponse::send($file, $mime, 'image_not_found');
     }
 
     public function productImages(): never
