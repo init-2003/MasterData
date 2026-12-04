@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ProductPage } from '../../admin/src/pages/ProductPage.jsx';
+import { ProductDetail } from '../../admin/src/components/product/ProductDetail.jsx';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -37,4 +38,70 @@ it('restores grid view with the same product, price and detail action', () => {
   expect(markup).toContain('data-product-id="P1"');
   expect(markup).toContain('/admin/product-image?id=P1');
   expect(markup).not.toContain('class="product-table"');
+});
+
+it('uses pre-resolved thumbnail URLs and avoids image requests when a product has no images', () => {
+  vi.stubGlobal('sessionStorage', { getItem: (key) => key === 'sptc.product-view' ? 'grid' : null });
+  const app = {
+    items: [
+      { id: 'P1', code: 'P1', name: 'มีรูป', price: '10', images: [{ slot: 1, url: 'http://api.localhost:8094/product-images/P1/photo.png', external: false }] },
+      { id: 'P2', code: 'P2', name: 'ไม่มีรูป', price: '20', images: [] },
+      { id: 'P3', code: 'P3', name: 'ลิงก์นอก', price: '30', images: [{ slot: 1, url: 'https://cdn.example.com/product-images/p3.jpg', external: true }] },
+    ],
+    types: [], units: [], selectedType: '', selectedUnit: '', searchInput: '',
+    display: (value) => value || '—', price: (value) => `${value} บาท`, detailLabel: () => 'ดูรายละเอียด',
+    catalogImageVersion: 1, $refs: {},
+  };
+  const markup = renderToStaticMarkup(<ProductPage app={app} />);
+  expect(markup).toContain('http://api.localhost:8094/product-images/P1/photo.png?w=480');
+  expect(markup).toContain('https://cdn.example.com/product-images/p3.jpg');
+  expect(markup).not.toContain('https://cdn.example.com/product-images/p3.jpg?w=');
+  expect(markup).not.toContain('/admin/product-image');
+});
+
+it('renders multi-level prices (1-4) in ProductDetail view and edit modes', () => {
+  const baseApp = {
+    detailOpen: true,
+    editingDetail: false,
+    savingDetail: false,
+    detailSaveError: '',
+    selectedProduct: { id: 'P1', code: 'SP-0001', name: 'กระเบื้อง', category: 'กระเบื้อง', unit: 'กล่อง', price: '100.00' },
+    imageSlots: [],
+    imagesLoading: false,
+    imagesError: false,
+    pricesLoading: false,
+    pricesError: '',
+    priceMultiLevel: true,
+    priceLevels: [
+      { level: 1, label: 'ขายปลีก', price: '100.00' },
+      { level: 2, label: 'ขายส่ง 1', price: '90.00' },
+      { level: 3, label: 'ขายส่ง 2', price: null },
+      { level: 4, label: null, price: '75.00' },
+    ],
+    priceInput: '100.00',
+    priceError: '',
+    levelPriceInputs: { 2: '90.00', 3: '', 4: '75.00' },
+    levelPriceErrors: { 2: '', 3: '', 4: '' },
+    note: '',
+    noteLoading: false,
+    noteError: '',
+    noteInput: '',
+    shortNote: '',
+    shortNoteLoading: false,
+    shortNoteError: '',
+    shortNoteInput: '',
+    shortNoteLimit: 255,
+    display: (value) => value || '—',
+    price: (value) => (value ? `฿${value}` : '—'),
+    priceLevelLabel: (level, label) => (label ? `ระดับ ${level} · ${label}` : `ระดับ ${level}`),
+    $refs: {},
+  };
+  const viewHtml = renderToStaticMarkup(<ProductDetail app={baseApp} />);
+  for (const text of ['ระดับ 1 · ขายปลีก', '฿100.00', 'ระดับ 2 · ขายส่ง 1', '฿90.00', 'ระดับ 3 · ขายส่ง 2', 'ระดับ 4', '฿75.00']) {
+    expect(viewHtml).toContain(text);
+  }
+  const editHtml = renderToStaticMarkup(<ProductDetail app={{ ...baseApp, editingDetail: true }} />);
+  for (const attr of ['id="detail-price"', 'id="detail-price-2"', 'id="detail-price-3"', 'id="detail-price-4"', 'placeholder="ยังไม่ตั้งราคา"']) {
+    expect(editHtml).toContain(attr);
+  }
 });

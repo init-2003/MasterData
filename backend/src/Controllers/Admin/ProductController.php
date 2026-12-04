@@ -2,17 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Controllers\Admin;
+namespace App\Controllers\Admin;
 
-use Sptc\MasterData\Services\Session;
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Core\Database;
-use Sptc\MasterData\Core\Api;
-use Sptc\MasterData\Models\ProductRepository;
-use Sptc\MasterData\Services\ProductImage;
-use Sptc\MasterData\Services\ProductImageUrl;
-use Sptc\MasterData\Services\PublicImageResponse;
-use Sptc\MasterData\Services\WebsiteImageUrl;
+use App\Services\Session;
+use App\Core\Config;
+use App\Core\Database;
+use App\Core\Api;
+use App\Models\CustomerLevelRepository;
+use App\Models\ProductRepository;
+use App\Services\ProductImage;
+use App\Services\ProductImageThumbnail;
+use App\Services\ProductImageUrl;
+use App\Services\PublicImageResponse;
+use App\Services\WebsiteImageUrl;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Validation;
 
@@ -31,6 +33,11 @@ final readonly class ProductController
         $unit = $_GET['unit'] ?? '';
         $rawPage = $_GET['page'] ?? '1';
         $rawPageSize = $_GET['pageSize'] ?? (string) ProductRepository::PAGE_SIZE;
+        $sort = $_GET['sort'] ?? 'code';
+        $direction = $_GET['dir'] ?? 'asc';
+        if (!in_array($sort, ProductRepository::SORTS, true) || !in_array($direction, ProductRepository::SORT_DIRECTIONS, true)) {
+            Api::fail(422, 'invalid_input');
+        }
         if (!is_string($search) || !mb_check_encoding($search, 'UTF-8') || !is_string($type) || !mb_check_encoding($type, 'UTF-8') || !is_string($unit) || !mb_check_encoding($unit, 'UTF-8') || !is_string($rawPage) || !is_string($rawPageSize)) {
             Api::fail(422, 'invalid_input');
         }
@@ -44,7 +51,29 @@ final readonly class ProductController
         }
 
         $repository = new ProductRepository(Database::connect($this->config), $this->config);
-        Api::respond($repository->search($search, $page, $type, $unit, $pageSize));
+        $result = $repository->search($search, $page, $type, $unit, $pageSize, $sort, $direction, true);
+        $storage = new ProductImage($this->config);
+        $urls = new ProductImageUrl($this->config, $storage);
+        $items = [];
+        foreach ($result['items'] as $row) {
+            $itemId = $row['id'] ?? '';
+            $itemCode = $row['code'] ?? '';
+            $legacy = $itemId !== '' ? $storage->legacyPath($itemId) : '';
+            $hasLegacySlot1 = $legacy !== '' && !is_link($legacy) && is_file($legacy);
+            $images = [];
+            foreach ([1, 2] as $slot) {
+                $stored = $row['image' . $slot] ?? null;
+                $resolved = $this->resolveAdminImagePreview($urls, $itemCode, $stored, $slot === 1 && $hasLegacySlot1, $itemId, $slot);
+                if ($resolved !== null) {
+                    $images[] = $resolved;
+                }
+            }
+            unset($row['image1'], $row['image2']);
+            $row['images'] = $images;
+            $items[] = $row;
+        }
+        $result['items'] = $items;
+        Api::respond($result);
     }
 
     public function types(): never
@@ -71,9 +100,11 @@ final readonly class ProductController
         $id = $_GET['id'] ?? null;
         if (!is_string($id) || $id === '' || !mb_check_encoding($id, 'UTF-8') || mb_strlen($id) > 128) Api::fail(422, 'invalid_input');
         session_write_close();
-        $note = (new ProductRepository(Database::connect($this->config), $this->config))->note($id, $short);
+        $products = new ProductRepository(Database::connect($this->config), $this->config);
+        $note = $products->note($id, $short);
         if ($note === null) Api::fail(404, 'product_not_found');
-        Api::respond($note);
+        // The editor counts characters against this, so it cannot send a text the column would cut.
+        Api::respond($note + ['maxLength' => $short ? $products->shortNoteLimit() : ProductRepository::NOTE_LIMIT]);
     }
 
     public function updateProductShortNote(): never { $this->updateProductNote(true); }
@@ -89,16 +120,63 @@ final readonly class ProductController
         $id = $body['id'] ?? null;
         $expected = $body['expectedNote'];
         $note = $body['note'] ?? null;
-        if (!is_string($id) || $id === '' || !mb_check_encoding($id, 'UTF-8') || mb_strlen($id) > 128 || !is_string($note) || !mb_check_encoding($note, 'UTF-8') || mb_strlen($note) > ($short ? 255 : 4000) || str_contains($note, "\0") || ($expected !== null && (!is_string($expected) || !mb_check_encoding($expected, 'UTF-8')))) Api::fail(422, 'invalid_input');
+        if (!is_string($id) || $id === '' || !mb_check_encoding($id, 'UTF-8') || mb_strlen($id) > 128 || !is_string($note) || !mb_check_encoding($note, 'UTF-8') || mb_strlen($note) > ProductRepository::NOTE_LIMIT || str_contains($note, "\0") || ($expected !== null && (!is_string($expected) || !mb_check_encoding($expected, 'UTF-8')))) Api::fail(422, 'invalid_input');
         session_write_close();
+        $products = new ProductRepository(Database::connect($this->config), $this->config);
+        if ($short && mb_strlen($note) > $products->shortNoteLimit()) Api::fail(422, 'invalid_input');
         try {
-            $updated = (new ProductRepository(Database::connect($this->config), $this->config))->updateNote($id, $expected, $note, $short);
+            $updated = $products->updateNote($id, $expected, $note, $short);
         } catch (\PDOException $error) {
-            if ($short && in_array($error->getCode(), ['22001', '22003'], true)) Api::fail(422, 'invalid_input');
+            // SQL Server says a text is too long for its column with its own numbers 2628 and 8152, and the driver
+            // reports them under SQLSTATE 42000, so the number is checked as well.
+            $cut = in_array($error->getCode(), ['22001', '22003'], true) || in_array($error->errorInfo[1] ?? null, [2628, 8152], true);
+            if ($short && $cut) Api::fail(422, 'invalid_input');
             throw $error;
         }
         if (!$updated) Api::fail(409, 'note_changed');
         Api::respond(['ok' => true]);
+    }
+
+    public function productPrices(): never
+    {
+        if ($this->session->user() === null) Api::fail(401, 'login_required');
+        $id = $_GET['id'] ?? null;
+        if (!is_string($id) || $id === '' || !mb_check_encoding($id, 'UTF-8') || mb_strlen($id) > 128) Api::fail(422, 'invalid_input');
+        session_write_close();
+        $db = Database::connect($this->config);
+        $products = new ProductRepository($db, $this->config);
+        $prices = $products->prices($id);
+        if ($prices === null) Api::fail(404, 'product_not_found');
+
+        /** @var array<int, string> $levelNames */
+        $levelNames = [];
+        try {
+            foreach ((new CustomerLevelRepository($db, $this->config->demo()))->all() as $entry) {
+                if (ctype_digit($entry['code'])) {
+                    $levelNames[(int) $entry['code']] = $entry['name'];
+                }
+            }
+        } catch (\PDOException) {
+            // Fall back to level numbers when the database user does not have SELECT on dbo.Customer yet.
+        }
+
+        $multiLevel = $products->hasMultiLevelPrices();
+        $levels = [];
+        $priceMap = [];
+        foreach ($prices as $level => $value) {
+            $priceMap[(string) $level] = $value;
+            $levels[] = [
+                'level' => $level,
+                'label' => $levelNames[$level] ?? null,
+                'price' => $value,
+            ];
+        }
+
+        Api::respond([
+            'prices' => $priceMap,
+            'levels' => $levels,
+            'multiLevel' => $multiLevel,
+        ]);
     }
 
     public function updatePrice(): never
@@ -108,14 +186,38 @@ final readonly class ProductController
         $raw = file_get_contents('php://input', length: 4097);
         if ($raw === false || strlen($raw) > 4096) Api::fail(413, 'invalid_input');
         $body = json_decode($raw, true, 8);
-        if (!is_array($body) || array_diff(array_keys($body), ['id', 'expectedPrice', 'price']) !== [] || !array_key_exists('expectedPrice', $body)) Api::fail(422, 'invalid_input');
+        if (!is_array($body) || array_diff(array_keys($body), ['id', 'level', 'expectedPrice', 'price']) !== [] || !array_key_exists('expectedPrice', $body) || !array_key_exists('price', $body)) Api::fail(422, 'invalid_input');
         $id = $body['id'] ?? null;
+        $level = $body['level'] ?? 1;
         $expected = $body['expectedPrice'];
-        $price = $body['price'] ?? null;
-        if (!is_string($id) || $id === '' || mb_strlen($id) > 128 || !is_string($price) || !preg_match('/\A\d{1,13}(?:\.\d{1,2})?\z/D', $price) || ($expected !== null && (!is_string($expected) || !preg_match('/\A\d{1,15}(?:\.\d{1,4})?\z/D', $expected)))) Api::fail(422, 'invalid_input');
+        $price = $body['price'];
+        $allowNull = is_int($level) && $level >= 2 && $level <= 4;
+        $validPrice = ($price === null && $allowNull)
+            || (is_string($price) && preg_match('/\A\d{1,13}(?:\.\d{1,2})?\z/D', $price) === 1);
+        if (!is_string($id) || $id === '' || mb_strlen($id) > 128
+            || !is_int($level) || !in_array($level, ProductRepository::PRICE_LEVELS, true)
+            || !$validPrice
+            || ($expected !== null && (!is_string($expected) || !preg_match('/\A\d{1,15}(?:\.\d{1,4})?\z/D', $expected)))) {
+            Api::fail(422, 'invalid_input');
+        }
         session_write_close();
-        if (!(new ProductRepository(Database::connect($this->config), $this->config))->updatePrice($id, $expected, $price)) Api::fail(409, 'price_changed');
-        Api::respond(['ok' => true]);
+        $repo = new ProductRepository(Database::connect($this->config), $this->config);
+        if ($level > 1 && !$repo->hasMultiLevelPrices()) Api::fail(422, 'invalid_input');
+        $storedPrice = $price;
+        if ($storedPrice === null && !$repo->priceColumnNullable($level)) {
+            $storedPrice = '0.00';
+        }
+        try {
+            $updated = $repo->forPriceLevel($level)->updatePrice($id, $expected, $storedPrice);
+        } catch (\PDOException $error) {
+            // SQL Server error 229 = UPDATE permission denied on column (e.g. Sale_Price2-4 before DBA runs grant-price-update.sql).
+            if (($error->errorInfo[1] ?? null) === 229) {
+                Api::fail(403, 'price_update_denied');
+            }
+            throw $error;
+        }
+        if (!$updated) Api::fail(409, 'price_changed');
+        Api::respond(['ok' => true, 'level' => $level, 'price' => $storedPrice]);
     }
 
     public function productImage(): never
@@ -124,6 +226,9 @@ final readonly class ProductController
         $id = $_GET['id'] ?? null;
         $slot = $_GET['slot'] ?? '1';
         if (!is_string($id) || $id === '' || !mb_check_encoding($id, 'UTF-8') || mb_strlen($id) > 128 || !in_array($slot, ['1', '2'], true)) Api::fail(422, 'invalid_input');
+        try {
+            $thumbWidth = ProductImageThumbnail::parseWidth($_GET['w'] ?? null);
+        } catch (\InvalidArgumentException) { Api::fail(422, 'invalid_input'); }
         session_write_close();
         $repo = new ProductRepository(Database::connect($this->config), $this->config);
         $state = $repo->imageState($id);
@@ -145,8 +250,17 @@ final readonly class ProductController
         } catch (\InvalidArgumentException) { Api::fail(404, 'image_not_found'); }
         if ($path === '' || is_link($path) || !is_file($path)) Api::fail(404, 'image_not_found');
         $mime = $storage->filenameMediaType(basename($path)) ?? 'image/png';
+        if ($thumbWidth !== null) {
+            $resolved = (new ProductImageThumbnail($this->config))->resolve($path, $mime, $thumbWidth);
+            $path = $resolved['path'];
+            $mime = $resolved['mime'];
+        }
+        $size = @filesize($path);
         header('Content-Type: ' . $mime);
         header('Content-Disposition: inline');
+        if ($size !== false) {
+            header('Content-Length: ' . (string) $size);
+        }
         readfile($path);
         exit;
     }
@@ -155,16 +269,24 @@ final readonly class ProductController
     {
         $relative = $_GET['path'] ?? null;
         if (!is_string($relative) || $relative === '' || strlen($relative) > 200 || !mb_check_encoding($relative, 'UTF-8')) Api::fail(422, 'invalid_input');
+        try {
+            $thumbWidth = ProductImageThumbnail::parseWidth($_GET['w'] ?? null);
+        } catch (\InvalidArgumentException) { Api::fail(422, 'invalid_input'); }
         $storage = new ProductImage($config);
         $urls = new ProductImageUrl($config, $storage);
         $repo = new ProductRepository(Database::connect($config), $config);
-        $reference = $repo->findImagePath($relative, $urls->lookupCandidates($relative));
+        $reference = $repo->findImageInProductFolder($relative, $urls->lookupCandidates($relative));
         if ($reference === null) Api::fail(404, 'image_not_found');
         try {
             $file = $storage->path($reference['code'], $reference['slot'], $relative);
         } catch (\InvalidArgumentException) { Api::fail(404, 'image_not_found'); }
         if (is_link($file) || !is_file($file)) Api::fail(404, 'image_not_found');
         $mime = $storage->filenameMediaType(basename($file)) ?? 'image/png';
+        if ($thumbWidth !== null) {
+            $resolved = (new ProductImageThumbnail($config))->resolve($file, $mime, $thumbWidth);
+            $file = $resolved['path'];
+            $mime = $resolved['mime'];
+        }
         PublicImageResponse::send($file, $mime, 'image_not_found');
     }
 
@@ -189,13 +311,16 @@ final readonly class ProductController
             $described = $urls->describe($state['code'], $stored);
             $exists = $stored !== null || ($slot === 1 && $hasLegacySlot1);
             $sourceType = $described['sourceType'] ?? ($slot === 1 && $hasLegacySlot1 ? 'legacy' : null);
+            $preview = $described['sourceType'] === 'url'
+                ? $described['previewUrl']
+                : ($described['managedRelative'] !== null ? $this->managedPublicOrRelativeUrl($urls, $described['managedRelative']) : null);
             $images[] = [
                 'slot' => $slot,
                 'path' => $stored,
                 'exists' => $exists,
                 'sourceType' => $sourceType,
                 'imageUrl' => $described['imageUrl'],
-                'preview' => $described['sourceType'] === 'url' ? $described['previewUrl'] : null,
+                'preview' => $preview,
             ];
         }
         Api::respond([
@@ -244,12 +369,14 @@ final readonly class ProductController
             if ($oldRelative !== null && $repo->findImagePath($oldRelative, $urls->lookupCandidates($oldRelative)) === null) {
                 try {
                     $path = $storage->path($state['code'], $slot, $oldRelative);
+                    (new ProductImageThumbnail($this->config))->purge($path);
                     if (!is_link($path) && is_file($path)) @unlink($path);
                 } catch (\InvalidArgumentException) { /* Keep files outside this product's image directory. */ }
             }
         }
         if ($slot === 1) {
             $legacy = $storage->legacyPath($id);
+            (new ProductImageThumbnail($this->config))->purge($legacy);
             if (!is_link($legacy) && is_file($legacy)) @unlink($legacy);
         }
         Api::respond(['ok' => true]);
@@ -306,6 +433,7 @@ final readonly class ProductController
             if ($oldRelative !== null && $oldRelative !== $otherRelative) {
                 try {
                     $oldPath = $storage->path($state['code'], $slot, $oldRelative);
+                    (new ProductImageThumbnail($this->config))->purge($oldPath);
                     if (!is_link($oldPath) && is_file($oldPath)) @unlink($oldPath);
                 } catch (\InvalidArgumentException) { /* Never delete files outside this product's image directory. */ }
             }
@@ -369,10 +497,44 @@ final readonly class ProductController
         if ($oldRelative !== null && $oldRelative !== $relative && $oldRelative !== $otherRelative) {
             try {
                 $oldPath = $storage->path($state['code'], (int) $slot, $oldRelative);
+                (new ProductImageThumbnail($this->config))->purge($oldPath);
                 if (!is_link($oldPath) && is_file($oldPath)) @unlink($oldPath);
             } catch (\InvalidArgumentException) { /* Never delete files outside this product's image directory. */ }
         }
         Api::respond(['ok' => true, 'path' => $fullUrl, 'imageUrl' => $fullUrl, 'sourceType' => 'upload']);
+    }
+
+    /** @return array{slot: int, url: string, external: bool}|null */
+    private function resolveAdminImagePreview(ProductImageUrl $urls, string $code, ?string $stored, bool $hasLegacy, string $id, int $slot): ?array
+    {
+        if ($stored !== null && $code !== '') {
+            $described = $urls->describe($code, $stored);
+            if ($described['managedRelative'] !== null) {
+                $url = $this->managedPublicOrRelativeUrl($urls, $described['managedRelative']);
+                return $url !== null ? ['slot' => $slot, 'url' => $url, 'external' => false] : null;
+            }
+            if ($described['sourceType'] === 'url' && $described['previewUrl'] !== null) {
+                return ['slot' => $slot, 'url' => $described['previewUrl'], 'external' => true];
+            }
+            return null;
+        }
+        if ($hasLegacy && $id !== '') {
+            return ['slot' => $slot, 'url' => '/admin/product-image?id=' . rawurlencode($id) . '&slot=' . $slot, 'external' => false];
+        }
+        return null;
+    }
+
+    private function managedPublicOrRelativeUrl(ProductImageUrl $urls, string $relative): ?string
+    {
+        $full = $urls->managedPublicUrl($relative);
+        if ($full !== null) {
+            return $full;
+        }
+        $parts = explode('/', ProductImage::shortPath($relative), 2);
+        if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
+            return null;
+        }
+        return '/product-images/' . rawurlencode($parts[0]) . '/' . rawurlencode($parts[1]);
     }
 
 }

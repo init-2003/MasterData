@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Services;
+namespace App\Services;
 
-use Sptc\MasterData\Core\Config;
+use App\Core\Config;
 
 final readonly class WebsiteImageUrl
 {

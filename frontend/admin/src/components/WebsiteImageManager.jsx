@@ -7,6 +7,8 @@ import { WebsiteImageGrid } from './WebsiteImageGrid.jsx';
 import { WebsiteImageEditor } from './WebsiteImageEditor.jsx';
 import { WebsiteImagePreview } from './WebsiteImagePreview.jsx';
 import { dialog } from '../utils/dialog.js';
+import { imageViewer } from '../utils/image-viewer.js';
+import { resolveApiUrl } from '../../../shared/utils/api-base.js';
 
 export function WebsiteImageManager({ app, menu, editorOpen, setEditorOpen }) {
   const username = app.user.username;
@@ -92,6 +94,14 @@ export function WebsiteImageManager({ app, menu, editorOpen, setEditorOpen }) {
   function changeLevelFilter(nextLevel) {
     setLevelFilter(nextLevel);
     try { sessionStorage.setItem(levelKey, nextLevel); } catch { /* Continue without persistence. */ }
+  }
+
+  function viewImage(item, trigger) {
+    const shown = (items ?? []).filter((row) => row.preview);
+    imageViewer.open(shown.map((row) => {
+      const src = resolveApiUrl(row.preview);
+      return { src, alt: row.title || 'ภาพไม่มีชื่อ', external: /^https?:\/\//i.test(row.preview) };
+    }), shown.findIndex((row) => row.id === item.id), trigger);
   }
 
   function levelLabel(item) {
@@ -331,6 +341,7 @@ export function WebsiteImageManager({ app, menu, editorOpen, setEditorOpen }) {
   <main className="container-xl catalog-main website-image-main" inert={(app.backgroundInert || editorOpen) || undefined}
     aria-labelledby="website-images-heading">
     <div className="website-image-panel">
+    <div className="website-image-sticky">
     <div className="website-image-header">
       <h1 id="website-images-heading" className="page-title" tabIndex={-1} ref={heading}>{menu.title}</h1>
       {!!items?.length && <div className="website-image-buttons">
@@ -348,19 +359,20 @@ export function WebsiteImageManager({ app, menu, editorOpen, setEditorOpen }) {
     {(!!items?.length || (menu.levels && !!allItems?.length)) && <div className="website-image-view-bar">
       {menu.levels && <div className="website-image-level-filter">
         <FilterSelect id="website-image-level-filter" label="ระดับลูกค้า" value={activeLevel} options={levelOptions}
-          placeholder="ทุกระดับ" disabled={editingOrder} describedBy={canReorder ? undefined : 'website-image-level-hint'}
+          placeholder="All Levels" disabled={editingOrder} describedBy={canReorder ? undefined : 'website-image-level-hint'}
           onChange={changeLevelFilter} />
         {!canReorder && allItems.length > 1 && <span id="website-image-level-hint" className="muted">เลือกระดับลูกค้าเพื่อแก้ไขลำดับ</span>}
       </div>}
       {!!items?.length && <div className="catalog-view-switch" role="group" aria-label="มุมมองรายการภาพ">
         <button type="button" aria-pressed={view === 'list'} onClick={() => changeView('list')}>
-          <List aria-hidden="true" /> รายการ
+          <List aria-hidden="true" /> List
         </button>
         <button type="button" aria-pressed={view === 'card'} onClick={() => changeView('card')}>
-          <Grid2X2 aria-hidden="true" /> การ์ด
+          <Grid2X2 aria-hidden="true" /> Grid
         </button>
       </div>}
     </div>}
+    </div>
     {editingOrder && <p className="sr-only" ref={orderInstructions} tabIndex={-1}>ลากจุดจับหรือใช้ปุ่มลูกศรเพื่อจัดลำดับ</p>}
     <p className="sr-only" role="status">{orderMessage}</p>
     {loadError && <p role="alert">{loadError} <button type="button" onClick={() => refresh()}>ลองอีกครั้ง</button></p>}
@@ -376,7 +388,8 @@ export function WebsiteImageManager({ app, menu, editorOpen, setEditorOpen }) {
     {!!items?.length && <WebsiteImageGrid items={draftOrder ?? items} view={view} disabled={saving} togglePending={togglePending}
       editingOrder={editingOrder} onMove={moveItem} onEdit={edit} onDelete={deleteImage} onToggleActive={toggleActive}
       levelLabel={menu.levels ? levelLabel : undefined}
-      renderImage={(item) => <WebsiteImagePreview key={item.preview} src={item.preview} alt={item.title} />} />}
+      renderImage={(item) => <WebsiteImagePreview key={item.preview} src={item.preview} alt={item.title}
+        onOpen={editingOrder ? undefined : (trigger) => viewImage(item, trigger)} />} />}
     </div>
   </main>
   {editorSession && <WebsiteImageEditor key={editorSession.draft.token} open={editorOpen} draft={editorSession.draft}

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Services;
+namespace App\Services;
 
 use InvalidArgumentException;
-use Sptc\MasterData\Core\Config;
+use App\Core\Config;
 
 final readonly class ProductImageUrl
 {
@@ -167,6 +167,31 @@ final readonly class ProductImageUrl
             'previewUrl' => null,
             'imageUrl' => null,
         ];
+    }
+
+    /** The address a shop visitor can load for a saved image value, or null when it has none. */
+    public function visitorUrl(string $code, ?string $stored): ?string
+    {
+        if ($code === '' || $stored === null) {
+            return null;
+        }
+        $described = $this->describe($code, $stored);
+        if ($described['managedRelative'] !== null) {
+            $full = $this->managedPublicUrl($described['managedRelative']);
+            if ($full !== null) {
+                return $full;
+            }
+            $parts = explode('/', $described['managedRelative'], 2);
+            if (count($parts) === 2) {
+                return '/product-images/' . rawurlencode($parts[0]) . '/' . rawurlencode($parts[1]);
+            }
+            return null;
+        }
+        if ($described['sourceType'] === 'url') {
+            return $described['previewUrl'];
+        }
+
+        return null;
     }
 
     private static function encodeNonAscii(string $url): string

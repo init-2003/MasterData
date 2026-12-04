@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Sptc\MasterData\Services\ProductImage;
-use Sptc\MasterData\Models\ProductRepository;
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Core\Database;
+use App\Services\ProductImage;
+use App\Models\ProductRepository;
+use App\Core\Config;
+use App\Core\Database;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 

@@ -32,11 +32,11 @@ export function ThemeMenu() {
     onKeyDown={(event) => { if (event.key === 'Escape' && open) { setOpen(false); buttonRef.current?.focus(); } }}
     onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
     <button type="button" className="topbar-account-toggle topbar-theme-toggle" ref={buttonRef}
-      aria-label={`ธีมหน้าจอ: ${currentLabel}`} title={`ธีมหน้าจอ: ${currentLabel}`}
+      aria-label={`Theme: ${currentLabel}`} title={`Theme: ${currentLabel}`}
       aria-expanded={open} aria-controls="theme-menu" onClick={() => setOpen((value) => !value)}>
       <CurrentIcon aria-hidden="true" />
     </button>
-    <div id="theme-menu" className={`topbar-account-menu${open ? ' is-open' : ''}`} role="group" aria-label="เลือกธีมหน้าจอ" inert={!open || undefined}>
+    <div id="theme-menu" className={`topbar-account-menu${open ? ' is-open' : ''}`} role="group" aria-label="Choose theme" inert={!open || undefined}>
       {themeChoices.map(({ id, label }) => {
         const Icon = icons[id];
         return <button key={id} type="button" aria-pressed={theme === id} onClick={() => choose(id)}>

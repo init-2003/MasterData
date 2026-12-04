@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Middleware\Cors;
-use Sptc\MasterData\Middleware\HostGuard;
-use Sptc\MasterData\Models\ProductRepository;
-use Sptc\MasterData\Models\WebsiteImageRepository;
-use Sptc\MasterData\Services\Session;
+use App\Core\Config;
+use App\Middleware\Cors;
+use App\Middleware\HostGuard;
+use App\Models\ProductRepository;
+use App\Models\WebsiteImageRepository;
+use App\Services\Session;
 
 it('chooses SameSite=Lax for production domains and SameSite=None; Secure for *.localhost subdomains', function () {
     $root = sys_get_temp_dir() . '/sptc-cookie-' . bin2hex(random_bytes(8));
@@ -130,8 +130,8 @@ it('returns only active storefront website images and public product catalog ite
     $prevMode = $_ENV['APP_MODE'] ?? null;
     $_ENV['APP_MODE'] = 'demo';
     try {
-        $db->exec("INSERT INTO products (code, name, category, unit, price, note, short_note, image1, image2)
-            VALUES ('SP-0001', 'กระเบื้อง', 'กระเบื้อง', 'กล่อง', '329.00', 'คำอธิบายเต็ม', 'คำอธิบายย่อ', 'SP-0001/tile.jpg', 'https://cdn.example.com/tile2.webp')");
+        $db->exec("INSERT INTO products (code, name, category, unit, price, note, short_note, image1, image2, brand)
+            VALUES ('SP-0001', 'กระเบื้อง', 'กระเบื้อง', 'กล่อง', '329.00', 'คำอธิบายเต็ม', 'คำอธิบายย่อ', 'SP-0001/tile.jpg', 'https://cdn.example.com/tile2.webp', ' ตราตัวอย่าง ')");
         $products = new ProductRepository($db, new Config(dirname(__DIR__, 2)));
         $search = $products->publicSearch('กระเบื้อง', 1);
         expect($search['total'])->toBe(1)
@@ -146,7 +146,8 @@ it('returns only active storefront website images and public product catalog ite
         $detail = $products->publicItem((string) $search['items'][0]['id']);
         expect($detail)->not->toBeNull()
             ->and($detail['shortNote'])->toBe('คำอธิบายย่อ')
-            ->and($detail['note'])->toBe('คำอธิบายเต็ม');
+            ->and($detail['note'])->toBe('คำอธิบายเต็ม')
+            ->and($detail['brand'])->toBe('ตราตัวอย่าง');
     } finally {
         if ($prevMode === null) unset($_ENV['APP_MODE']); else $_ENV['APP_MODE'] = $prevMode;
     }

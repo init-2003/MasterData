@@ -1,5 +1,7 @@
 import { createImageDraftToken } from '../../utils/image-draft-token.js';
 
+export const DEFAULT_PAGE_SIZE = 50;
+
 // State that the product store parts share but the view never reads.
 export function createProductContext() {
   let draftWrites = Promise.resolve();
@@ -14,7 +16,7 @@ export function createProductContext() {
   } catch { /* Draft persistence is unavailable. */ }
 
   const pageSizeKey = 'sptc.page-size';
-  let initialPageSize = 50;
+  let initialPageSize = DEFAULT_PAGE_SIZE;
   try {
     const savedSize = Number.parseInt(sessionStorage.getItem(pageSizeKey) || '', 10);
     if (Number.isInteger(savedSize) && savedSize >= 1 && savedSize <= 500) initialPageSize = savedSize;
@@ -24,7 +26,7 @@ export function createProductContext() {
   const editStorageKey = 'sptc.product-edit';
 
   return {
-    requests: { products: undefined, types: undefined, units: undefined, images: undefined, note: undefined, shortNote: undefined },
+    requests: { products: undefined, types: undefined, units: undefined, images: undefined, note: undefined, shortNote: undefined, prices: undefined },
     detailTrigger: undefined,
     imageFiles: new Map(),
     imageInputs: new Map(),

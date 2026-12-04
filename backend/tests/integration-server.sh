@@ -11,9 +11,14 @@ cp -R /app/public/api /app/public/admin /app/public/customer "$test_root/public/
 cp /app/database/demo.sql "$test_root/database/"
 cp /app/deploy/router.php "$test_root/deploy/"
 cd "$test_root"
-export APP_MODE=demo APP_HTTPS=false API_HOSTS="$(hostname),api.localhost" ADMIN_HOSTS="$(hostname),admin.localhost" CUSTOMER_HOSTS="shop.localhost,www.shop.localhost" CUSTOMER_ORIGINS="http://shop.localhost:8094,http://www.shop.localhost:8094" ADMIN_ORIGINS="http://admin.localhost:8094"
+export APP_MODE=demo APP_HTTPS=false APP_PUBLIC_ORIGIN="http://api.localhost:8094"
+export API_HOSTS="api.localhost" ADMIN_HOSTS="admin.localhost" CUSTOMER_HOSTS="shop.localhost,www.shop.localhost"
+export CUSTOMER_ORIGINS="http://shop.localhost:8094,http://www.shop.localhost:8094" ADMIN_ORIGINS="http://admin.localhost:8094"
+export CUSTOMER_ACCOUNTS=true CUSTOMER_PROFILE_EDIT=true
 php backend/bin/seed-demo.php
 php /app/backend/tests/prepare-legacy-image.php
 php backend/bin/migrate-image-paths.php --apply
 printf '%s\n' 'integration-demo-password' | php backend/bin/create-demo-user.php integration.test
+printf '%s\n' 'integration-customer-1' | php backend/bin/create-demo-customer.php C-0001
+printf '%s\n' 'integration-customer-2' | php backend/bin/create-demo-customer.php C-0002
 exec php -S 0.0.0.0:8094 -t public deploy/router.php

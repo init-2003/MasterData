@@ -1,3 +1,5 @@
+import { resolveApiUrl } from '../../../../shared/utils/api-base.js';
+import { productThumbUrl } from '../../../../shared/utils/image-url.js';
 import { adminApiUrl, request } from '../../services/api.js';
 import { dialog } from '../../utils/dialog.js';
 import { imageDrafts } from '../../services/image-drafts.js';
@@ -34,6 +36,11 @@ export function createImages(context) {
           const sourceType = item.sourceType ?? (item.exists ? 'upload' : null);
           const initialMode = sourceType === 'url' ? 'url' : 'upload';
           const initialUrl = sourceType === 'url' ? (item.imageUrl ?? '') : '';
+          const fullUrl = item.exists
+            ? (item.preview
+              ? resolveApiUrl(item.preview)
+              : adminApiUrl('product-image', { id: this.selectedProduct.id, slot: String(item.slot), v: String(this.catalogImageVersion) }))
+            : '';
           return {
             ...item,
             inputId: `product-image-${item.slot}`,
@@ -46,11 +53,8 @@ export function createImages(context) {
             urlValid: Boolean(initialUrl),
             normalizedUrl: initialUrl,
             urlPreviewFailed: false,
-            url: item.exists
-              ? (sourceType === 'url'
-                ? (item.preview || '')
-                : adminApiUrl('product-image', { id: this.selectedProduct.id, slot: String(item.slot), v: Date.now().toString() }))
-              : '',
+            url: fullUrl,
+            thumbUrl: sourceType === 'url' ? fullUrl : productThumbUrl(fullUrl, 480),
             preview: '',
             error: '',
             message: '',
@@ -124,6 +128,13 @@ export function createImages(context) {
     },
     imageLoaded(image) { image.missing = false; },
     imageFailed(image) { image.missing = true; },
+    syncCatalogItemImages() {
+      const target = this.items?.find((item) => item.id === this.selectedProduct?.id);
+      if (!target || !Array.isArray(target.images)) return;
+      target.images = this.imageSlots
+        .filter((image) => !image.missing && image.url)
+        .map((image) => ({ slot: image.slot, url: image.url, external: image.sourceType === 'url' }));
+    },
     cancelImage(image) {
       if (draftToken && this.user?.username && this.selectedProduct.id) {
         const key = draftKey(this.user.username, this.selectedProduct.id, image.slot);
@@ -134,6 +145,7 @@ export function createImages(context) {
       if (imageInputs.has(image.slot)) imageInputs.get(image.slot).value = '';
       image.preview = '';
       image.pending = false;
+      image.fileName = '';
       image.invalid = false;
       image.error = '';
       image.message = '';
@@ -162,6 +174,7 @@ export function createImages(context) {
       if (imageInputs.has(image.slot) && imageInputs.get(image.slot) !== input) imageInputs.get(image.slot).value = '';
       image.preview = '';
       image.pending = false;
+      image.fileName = '';
       image.invalid = false;
       image.error = '';
       image.message = '';
@@ -180,6 +193,7 @@ export function createImages(context) {
       image.expectedPath = restoredExpected === undefined ? (image.path ?? null) : restoredExpected;
       if (input) imageInputs.set(image.slot, input);
       image.pending = true;
+      image.fileName = file.name;
       if (draftToken && this.user?.username && this.selectedProduct.id && restoredExpected === undefined) {
         const key = draftKey(this.user.username, this.selectedProduct.id, image.slot);
         const expected = image.expectedPath;
@@ -250,8 +264,10 @@ export function createImages(context) {
         if (imageInputs.has(image.slot)) imageInputs.get(image.slot).value = '';
         image.path = null;
         image.url = '';
+        image.thumbUrl = '';
         image.preview = '';
         image.missing = true;
+        this.syncCatalogItemImages();
         if (image.slot === 1) this.catalogImageVersion++;
         this.showImageToast('ลบรูปสินค้าแล้ว');
       } catch (error) {
@@ -286,8 +302,13 @@ export function createImages(context) {
             image.urlPending = false;
             image.urlValid = false;
             image.normalizedUrl = '';
-            image.url = adminApiUrl('product-image', { id: this.selectedProduct.id, slot: String(image.slot), v: Date.now().toString() });
+            const nextUrl = result.imageUrl
+              ? resolveApiUrl(result.imageUrl)
+              : adminApiUrl('product-image', { id: this.selectedProduct.id, slot: String(image.slot), v: String(this.catalogImageVersion + 1) });
+            image.url = nextUrl;
+            image.thumbUrl = productThumbUrl(nextUrl, 480);
             image.missing = false;
+            this.syncCatalogItemImages();
             this.catalogImageVersion++;
             succeeded.push(image.slot);
           } catch (error) {
@@ -329,11 +350,13 @@ export function createImages(context) {
           image.normalizedUrl = image.imageUrl;
           image.urlValid = true;
           image.url = image.imageUrl;
+          image.thumbUrl = image.imageUrl;
           image.missing = false;
           image.urlPending = false;
           image.expectedUrlPath = undefined;
           image.invalid = false;
           image.error = '';
+          this.syncCatalogItemImages();
           this.catalogImageVersion++;
           successes.push(`รูปที่ ${image.slot}`);
         } catch (error) {
@@ -354,7 +377,8 @@ export function createImages(context) {
           await request('delete-product-image', { body: { id: this.selectedProduct.id, slot: image.slot, expected: image.expectedDeletePath ?? image.path ?? null }, csrf: this.csrf });
           image.path = null; image.imageUrl = null; image.sourceType = null; image.mode = 'upload';
           image.originalUrl = ''; image.urlInput = ''; image.urlPending = false; image.urlValid = false; image.normalizedUrl = ''; image.urlPreviewFailed = false;
-          image.url = ''; image.missing = true; image.deletePending = false; image.expectedDeletePath = undefined; image.error = '';
+          image.url = ''; image.thumbUrl = ''; image.missing = true; image.deletePending = false; image.expectedDeletePath = undefined; image.error = '';
+          this.syncCatalogItemImages();
           this.catalogImageVersion++;
           successes.push(`รูปที่ ${image.slot}`);
         } catch (error) {

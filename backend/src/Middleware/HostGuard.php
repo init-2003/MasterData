@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Middleware;
+namespace App\Middleware;
 
-use Sptc\MasterData\Core\Api;
-use Sptc\MasterData\Core\Config;
+use App\Core\Api;
+use App\Core\Config;
 
 final class HostGuard
 {

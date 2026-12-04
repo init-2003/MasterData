@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Core;
+namespace App\Core;
 
 use PDO;
 use RuntimeException;

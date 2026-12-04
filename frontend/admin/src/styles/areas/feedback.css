@@ -1,6 +1,9 @@
 /* Loading, inline errors, dialogs and toasts. */
 .loading-screen { min-height: 100svh; display: grid; place-content: center; }
-.loading-spinner { width: 2.75rem; height: 2.75rem; border: 4px solid var(--color-hairline); border-top-color: var(--action-text); border-radius: 50%; animation: loading-spin .75s linear infinite; }
+/* Wait briefly before showing the full-screen boot spinner so fast session checks open the shell directly. */
+.loading-screen:not(.fallback-screen) { animation: loading-screen-in 1ms linear 150ms both; }
+@keyframes loading-screen-in { from { opacity: 0; } to { opacity: 1; } }
+.loading-spinner { display: inline-block; flex: none; width: 2.25rem; height: 2.25rem; background-color: var(--text-body); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Crect x='10.7' y='.5' width='2.6' height='7.2' rx='1.3'/%3E%3Crect x='10.7' y='.5' width='2.6' height='7.2' rx='1.3' opacity='.18' transform='rotate(45 12 12)'/%3E%3Crect x='10.7' y='.5' width='2.6' height='7.2' rx='1.3' opacity='.24' transform='rotate(90 12 12)'/%3E%3Crect x='10.7' y='.5' width='2.6' height='7.2' rx='1.3' opacity='.31' transform='rotate(135 12 12)'/%3E%3Crect x='10.7' y='.5' width='2.6' height='7.2' rx='1.3' opacity='.4' transform='rotate(180 12 12)'/%3E%3Crect x='10.7' y='.5' width='2.6' height='7.2' rx='1.3' opacity='.52' transform='rotate(225 12 12)'/%3E%3Crect x='10.7' y='.5' width='2.6' height='7.2' rx='1.3' opacity='.66' transform='rotate(270 12 12)'/%3E%3Crect x='10.7' y='.5' width='2.6' height='7.2' rx='1.3' opacity='.82' transform='rotate(315 12 12)'/%3E%3C/svg%3E") center / contain no-repeat; animation: loading-spin .8s steps(8) infinite; }
 @keyframes loading-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .loading-spinner { animation: none; } }
 .fallback-screen { position: fixed; inset: 0; background: var(--surface); }
@@ -11,7 +14,7 @@
 .flat-dialog .swal2-html-container { text-align: left; margin-inline: 1.5rem; }
 .flat-dialog .swal2-actions { gap: .75rem; }
 .flat-dialog .swal2-actions button:focus-visible { outline: 2px solid var(--action-text); outline-offset: 3px; box-shadow: none; }
-.flat-dialog .dialog-button { background: var(--color-action); box-shadow: none !important; }
+.flat-dialog .dialog-button { box-shadow: none !important; }
 .product-image-section .inline-error { margin-top: .75rem; }
 .price-editor .inline-error { margin-top: .75rem; }
 .image-toast { position: fixed; z-index: 50; left: 1.25rem; bottom: 1.25rem; display: flex; align-items: center; gap: .75rem; width: max-content; max-width: calc(100% - 2.5rem); padding: .75rem; border: 1px solid var(--line-success); background: var(--success-bg); color: var(--text-success); font-weight: 700; animation: toast-enter 200ms ease-out; transition: opacity 180ms ease, transform 180ms ease; }
@@ -21,7 +24,7 @@
 .is-error .toast-icon { background: var(--danger-bg-strong); }
 .toast-icon svg { width: 1.25rem; height: 1.25rem; }
 .toast-message { min-width: 0; overflow-wrap: anywhere; }
-.toast-close { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; margin-left: auto; border-radius: .75rem; color: inherit; }
+.toast-close { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; margin-left: auto; border-radius: var(--control-radius); color: inherit; }
 .toast-close:hover { background: var(--hover-shade); }
 .toast-close:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .toast-close svg { width: 1rem; height: 1rem; }

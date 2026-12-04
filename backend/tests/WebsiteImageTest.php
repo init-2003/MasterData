@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Models\CustomerLevelRepository;
-use Sptc\MasterData\Models\WebsiteImageRepository;
-use Sptc\MasterData\Services\ProductImage;
-use Sptc\MasterData\Services\WebsiteImageUrl;
+use App\Core\Config;
+use App\Models\CustomerLevelRepository;
+use App\Models\WebsiteImageRepository;
+use App\Services\ProductImage;
+use App\Services\WebsiteImageUrl;
 
 it('builds and parses full public URLs for uploaded website images including subpaths and legacy paths', function () {
     $root = sys_get_temp_dir() . '/sptc-web-url-' . bin2hex(random_bytes(8));

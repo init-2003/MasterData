@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Controllers\Admin;
+namespace App\Controllers\Admin;
 
-use Sptc\MasterData\Services\Login;
-use Sptc\MasterData\Services\Session;
-use Sptc\MasterData\Models\UserRepository;
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Core\Database;
-use Sptc\MasterData\Core\Api;
+use App\Services\Login;
+use App\Services\Session;
+use App\Models\UserRepository;
+use App\Core\Config;
+use App\Core\Database;
+use App\Core\Api;
 
 final readonly class AuthController
 {

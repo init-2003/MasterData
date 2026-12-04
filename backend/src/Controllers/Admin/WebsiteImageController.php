@@ -2,18 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Controllers\Admin;
+namespace App\Controllers\Admin;
 
 use InvalidArgumentException;
-use Sptc\MasterData\Core\Api;
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Core\Database;
-use Sptc\MasterData\Models\CustomerLevelRepository;
-use Sptc\MasterData\Models\WebsiteImageRepository;
-use Sptc\MasterData\Services\ProductImage;
-use Sptc\MasterData\Services\PublicImageResponse;
-use Sptc\MasterData\Services\Session;
-use Sptc\MasterData\Services\WebsiteImageUrl;
+use App\Core\Api;
+use App\Core\Config;
+use App\Core\Database;
+use App\Models\CustomerLevelRepository;
+use App\Models\WebsiteImageRepository;
+use App\Services\ProductImage;
+use App\Services\PublicImageResponse;
+use App\Services\Session;
+use App\Services\StorefrontCache;
+use App\Services\WebsiteImageCleanup;
+use App\Services\WebsiteImageUrl;
 use Throwable;
 
 /**
@@ -28,6 +30,8 @@ final readonly class WebsiteImageController
     private ?CustomerLevelRepository $levels;
     private ProductImage $images;
     private WebsiteImageUrl $urls;
+    private WebsiteImageCleanup $cleanup;
+    private StorefrontCache $storefrontCache;
 
     public function __construct(Config $config, Session $session)
     {
@@ -42,6 +46,8 @@ final readonly class WebsiteImageController
         $this->levels = $this->repository->hasLevel() ? new CustomerLevelRepository($db, $config->demo()) : null;
         $this->images = new ProductImage($config, 'website-images');
         $this->urls = new WebsiteImageUrl($config, $this->images);
+        $this->cleanup = new WebsiteImageCleanup($db, $config->demo(), $this->images, $this->urls);
+        $this->storefrontCache = new StorefrontCache($config);
     }
 
     public static function publicImage(Config $config): never
@@ -211,6 +217,8 @@ final readonly class WebsiteImageController
             } elseif (!$this->repository->update($id, $expected, $title, (int) $active, $validation['url'], $linkValue, $level)) {
                 Api::fail(409, 'image_conflict');
             }
+            if ($existing !== null) $this->cleanup->removeIfUnused($this->collection, $existing['path']);
+            $this->storefrontCache->invalidate();
 
             Api::respond(['saved' => true]);
         }
@@ -248,6 +256,9 @@ final readonly class WebsiteImageController
             if ($newRelative !== null) $this->remove($newRelative);
             throw $error;
         }
+        // Without a new upload the row keeps its image.
+        if ($existing !== null && $newImageUrl !== null) $this->cleanup->removeIfUnused($this->collection, $existing['path']);
+        $this->storefrontCache->invalidate();
 
         Api::respond(['saved' => true]);
     }
@@ -283,6 +294,7 @@ final readonly class WebsiteImageController
             $level = trim($rawLevel);
         }
         if (!$this->repository->reorder($expected, $level)) Api::fail(409, 'image_conflict');
+        $this->storefrontCache->invalidate();
         Api::respond(['saved' => true]);
     }
 
@@ -290,7 +302,10 @@ final readonly class WebsiteImageController
     {
         $id = self::id($_POST['id'] ?? null);
         $expected = self::revision($_POST['expected'] ?? null);
-        if (!$this->repository->delete($id, $expected)) Api::fail(409, 'image_conflict');
+        $existing = $this->repository->findByRevision($id, $expected);
+        if ($existing === null || !$this->repository->delete($id, $expected)) Api::fail(409, 'image_conflict');
+        $this->cleanup->removeIfUnused($this->collection, $existing['path']);
+        $this->storefrontCache->invalidate();
         Api::respond(['deleted' => true]);
     }
 
@@ -302,6 +317,7 @@ final readonly class WebsiteImageController
         if (!in_array($active, ['0', '1'], true)) Api::fail(400, 'invalid_input');
         $updated = $this->repository->setActive($id, $expected, (int) $active);
         if ($updated === null) Api::fail(409, 'image_conflict');
+        $this->storefrontCache->invalidate();
         Api::respond(['saved' => true, 'item' => $this->publicItem($updated)]);
     }
 

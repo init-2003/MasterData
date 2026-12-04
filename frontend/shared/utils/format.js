@@ -10,6 +10,12 @@ export function price(value) {
   return currency.format(value);
 }
 
+// The price of a product as the shop shows it: a product with no price, or none at the customer's level, shows 0.
+export function shownPrice(value) {
+  const amount = Number(value);
+  return currency.format(value == null || value === '' || !Number.isFinite(amount) ? 0 : amount);
+}
+
 export function rowRange(page, pageSize, total) {
   if (total === 0) return '';
   const first = number.format((page - 1) * pageSize + 1);

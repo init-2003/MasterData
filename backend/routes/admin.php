@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Sptc\MasterData\Controllers\Admin\AuthController;
-use Sptc\MasterData\Controllers\Admin\ProductController;
-use Sptc\MasterData\Controllers\Admin\WebsiteImageController;
+use App\Controllers\Admin\AuthController;
+use App\Controllers\Admin\ProductController;
+use App\Controllers\Admin\WebsiteImageController;
 
 // action => [HTTP method, controller, handler]. Controllers are created with (Config, Session).
 return [
@@ -12,6 +12,7 @@ return [
     'products'                  => ['GET', ProductController::class, 'products'],
     'product-types'             => ['GET', ProductController::class, 'types'],
     'product-units'             => ['GET', ProductController::class, 'units'],
+    'product-prices'            => ['GET', ProductController::class, 'productPrices'],
     'product-note'              => ['GET', ProductController::class, 'productNote'],
     'product-short-note'        => ['GET', ProductController::class, 'productShortNote'],
     'product-image'             => ['GET', ProductController::class, 'productImage'],

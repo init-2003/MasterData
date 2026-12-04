@@ -2,16 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Core;
+namespace App\Core;
 
-use Sptc\MasterData\Controllers\Admin\ProductController;
-use Sptc\MasterData\Controllers\Admin\WebsiteImageController;
-use Sptc\MasterData\Middleware\Cors;
-use Sptc\MasterData\Middleware\Csrf;
-use Sptc\MasterData\Middleware\HostGuard;
-use Sptc\MasterData\Services\ProductImage;
-use Sptc\MasterData\Services\Session;
-use Sptc\MasterData\Services\WebsiteImageUrl;
+use App\Controllers\Admin\ProductController;
+use App\Controllers\Admin\WebsiteImageController;
+use App\Middleware\Cors;
+use App\Middleware\Csrf;
+use App\Middleware\HostGuard;
+use App\Services\CustomerAccounts;
+use App\Services\CustomerSession;
+use App\Services\ProductImage;
+use App\Services\Session;
+use App\Services\WebsiteImageUrl;
 
 final readonly class Api
 {
@@ -47,7 +49,7 @@ final readonly class Api
             }
         }
 
-        // 2. Customer public API (/customer/<action>)
+        // 2. Customer API (/customer/<action>)
         if (str_starts_with($routePath, '/customer/')) {
             Cors::handle($this->config, 'customer', $method);
             $action = trim(substr($routePath, strlen('/customer/')), '/');
@@ -56,7 +58,8 @@ final readonly class Api
                 'catalog/item' => 'catalog-item',
                 default => $action,
             };
-            [, $controller, $handler] = $this->route('customer', $action, $method);
+            [$requiredMethod, $controller, $handler] = $this->route('customer', $action, $method);
+            $this->guardCustomer($action, $requiredMethod, ($basePath === '' ? '' : $basePath) . '/customer');
             (new $controller($this->config))->$handler();
         }
 
@@ -75,6 +78,32 @@ final readonly class Api
         }
 
         self::fail(404, 'not_found');
+    }
+
+    /**
+     * With customer accounts off, the catalog is public and the account actions do not exist.
+     * With them on, the shop is private: only the sign-in actions work without a signed-in customer.
+     */
+    private function guardCustomer(string $action, string $method, string $cookiePath): void
+    {
+        $catalog = in_array($action, ['storefront', 'catalog', 'catalog-filters', 'catalog-item'], true);
+        if (!CustomerAccounts::enabled($this->config)) {
+            if (!$catalog && $action !== 'session') {
+                self::fail(404, 'accounts_disabled');
+            }
+            return;
+        }
+        $session = CustomerSession::open($this->config, $cookiePath);
+        $token = $session->csrf();
+        if ($method === 'POST') {
+            Csrf::verifyToken($token);
+        }
+        if (!in_array($action, ['session', 'login', 'logout'], true) && $session->customer() === null) {
+            self::fail(401, 'login_required');
+        }
+        if ($method === 'GET') {
+            $session->release();
+        }
     }
 
     /**

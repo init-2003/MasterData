@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+
+/* Order matters: later files win when two rules are equally specific. */
+@import './areas/base.css';
+@import './areas/header.css';
+@import './areas/banners.css';
+@import './areas/categories.css';
+@import './areas/common.css';
+@import './areas/loader.css';
+@import './areas/products.css';
+@import './areas/product-page.css';
+@import './areas/home.css';
+@import './areas/search.css';
+@import './areas/forms.css';
+@import './areas/login.css';
+@import './areas/cart.css';
+@import './areas/checkout.css';
+@import './areas/account.css';
+@import './areas/orders.css';
+@import './areas/responsive.css';
+@import './areas/motion.css';

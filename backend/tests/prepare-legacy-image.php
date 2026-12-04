@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Sptc\MasterData\Services\ProductImage;
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Core\Database;
+use App\Services\ProductImage;
+use App\Core\Config;
+use App\Core\Database;
 
 require getcwd() . '/backend/vendor/autoload.php';
 $config = new Config(getcwd());

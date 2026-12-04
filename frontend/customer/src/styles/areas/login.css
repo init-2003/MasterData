@@ -1,0 +1,51 @@
+/* Center the capsule and keep the form inside narrow screens. */
+.login-screen { --login-gradient: linear-gradient(90deg, #1fcfbb, #93d633); min-height: 100vh; min-height: 100svh; display: grid; grid-template-rows: auto 1fr; }
+.login-loading { position: fixed; inset: 0; z-index: 50; justify-items: center; }
+.login-loading .loader { animation: none; }
+.login-topbar { display: grid; align-items: center; min-height: 4.5rem; background: #fff; }
+.login-page { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: center; justify-items: center; padding: 1.5rem 1rem; background: #eef0f0; }
+.login-pattern { position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; width: 100%; height: 312px; user-select: none; pointer-events: none; }
+
+.login-layout { display: grid; grid-template-columns: minmax(0, 1fr); width: min(100%, 49rem); }
+.login-stage { display: grid; }
+.login-hello { justify-self: center; margin-bottom: .5rem; padding-inline: .25rem; font-size: 3.5rem; font-weight: 900; line-height: 1.25; background: var(--login-gradient); background-clip: text; color: transparent; }
+.login-card { display: grid; grid-template-rows: 1fr auto; min-height: 34rem; overflow: hidden; border-radius: 999rem; background: #fff; box-shadow: 0 12px 32px rgb(18 17 17 / .08); }
+.login-form { display: grid; align-content: start; gap: .625rem; width: min(23rem, calc(100% - 3rem)); margin-inline: auto; padding: 3.5rem 0 2rem; }
+.login-wordmark { display: block; width: 9rem; height: auto; }
+.login-form h1 { font-size: var(--text-2xl); font-weight: 700; text-align: center; }
+.login-form .store-demo-badge { justify-self: center; }
+.login-form .store-alert { padding: .625rem .75rem; font-size: var(--text-sm); }
+.login-form .line-box::after { background: var(--login-gradient); }
+.login-form .has-problem .line-box::after { background: #b3261e; }
+
+.login-reveal { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--control-radius); color: var(--color-ink); }
+.login-reveal:hover { opacity: var(--hover-dim); }
+.login-reveal svg { width: 1.375rem; height: 1.375rem; }
+
+.login-remember { justify-self: start; display: inline-flex; align-items: center; gap: .625rem; min-height: 2.75rem; cursor: pointer; }
+.login-remember input { width: 1.125rem; height: 1.125rem; accent-color: var(--color-dark); }
+.login-form .primary-button { min-height: 3rem; }
+.login-help { font-size: var(--text-sm); text-align: center; color: #4b5563; }
+/* The logo's teal takes dark text; white on it would be too faint to read. */
+.login-band { display: grid; place-items: center; min-height: 6.5rem; padding: 0 6rem .75rem; background: #c3ea59; color: var(--color-dark); font-weight: 700; text-align: center; }
+
+@media (max-width: 815px) {
+  .login-page { padding-inline: 0; overflow: clip; }
+  .login-layout { width: min(100%, 32rem); }
+  .login-hello { position: relative; z-index: 1; font-size: 2rem; }
+  .login-card { --mobile-band-height: 5.25rem; position: relative; isolation: isolate; min-height: 0; overflow: visible; border-radius: 0; background: transparent; box-shadow: none; }
+  .login-card::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline-start: 50%;
+    width: max(34rem, calc(100% + 5rem));
+    translate: -50% 0;
+    border-radius: 999rem;
+    background: linear-gradient(to bottom, #fff calc(100% - var(--mobile-band-height)), #c3ea59 0);
+  }
+  .login-form { width: min(23rem, calc(100% - 4rem)); padding-block: 2rem 2.25rem; }
+  .login-band { min-height: var(--mobile-band-height); padding: .75rem 1.5rem 1.5rem; background: transparent; }
+}
+.login-language { position: absolute; z-index: 2; top: 1rem; right: 1rem; color: var(--color-ink); }

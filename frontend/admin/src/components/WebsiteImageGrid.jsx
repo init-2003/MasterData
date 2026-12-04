@@ -56,12 +56,14 @@ export function WebsiteImageGrid({ items, view, disabled, togglePending, onMove,
   function trackPointer() {
     const drag = pointer.current;
     if (!drag) return;
-    const { x, y, scroll, viewport } = drag;
+    const { x, y, scroll, viewport, head } = drag;
     if (drag.moved) {
       const bounds = viewport?.getBoundingClientRect();
       const top = bounds?.top ?? 0;
       const bottom = bounds?.bottom ?? window.innerHeight;
-      if (y >= top && y < top + 56) scroll.scrollTop -= 12;
+      // The sticky page head covers the top edge, so the upward scroll zone ends below it.
+      const covered = Math.max(top, head?.getBoundingClientRect().bottom ?? top);
+      if (y >= top && y < covered + 56) scroll.scrollTop -= 12;
       if (y <= bottom && y > bottom - 56) scroll.scrollTop += 12;
       const deltaY = y - drag.startY + scroll.scrollTop - drag.startScroll;
       drag.element.classList.add('is-moving');
@@ -76,13 +78,15 @@ export function WebsiteImageGrid({ items, view, disabled, togglePending, onMove,
     event.preventDefault();
     const main = grid.current.closest('main');
     const viewport = getComputedStyle(main).overflowY === 'auto' ? main : null;
+    const head = [...main.querySelectorAll('.website-image-sticky, .website-image-header')]
+      .find((candidate) => getComputedStyle(candidate).position === 'sticky');
     const element = event.currentTarget;
     const scroll = viewport ?? document.scrollingElement;
     element.setPointerCapture(event.pointerId);
     pointer.current = {
       id, pointerId: event.pointerId, x: event.clientX, y: event.clientY,
       startX: event.clientX, startY: event.clientY, moved: false,
-      viewport, scroll, element, startScroll: scroll.scrollTop, startBounds: element.getBoundingClientRect(),
+      viewport, scroll, head, element, startScroll: scroll.scrollTop, startBounds: element.getBoundingClientRect(),
     };
     setSource(id);
     frame.current = requestAnimationFrame(trackPointer);

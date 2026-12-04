@@ -24,4 +24,10 @@ export const imageDrafts = {
   get: (key) => transact('readonly', (store) => store.get(key)),
   put: (key, value) => transact('readwrite', (store) => store.put(value, key)),
   remove: (key) => transact('readwrite', (store) => store.delete(key)),
+  // Every tab shares this database, so callers pass a prefix that only their own tab uses.
+  removePrefix: (prefix) => transact('readwrite', (store) => {
+    const keys = store.getAllKeys();
+    keys.onsuccess = () => keys.result.filter((key) => typeof key === 'string' && key.startsWith(prefix)).forEach((key) => store.delete(key));
+    return keys;
+  }),
 };

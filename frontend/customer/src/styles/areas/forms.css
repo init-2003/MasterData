@@ -1,0 +1,31 @@
+/* Customer sign-in, cart and orders */
+.primary-button, .secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.75rem; padding: .5rem 1.25rem; border-radius: var(--control-radius); font-weight: 700; text-align: center; }
+.primary-button { background: var(--color-dark); color: #fff; }
+.primary-button:hover:not(:disabled) { opacity: var(--hover-dim); }
+.primary-button:disabled { opacity: .45; }
+.primary-button svg { width: 1.15rem; height: 1.15rem; }
+.secondary-button { border: 1px solid var(--color-dark); background: #fff; color: var(--color-dark); }
+.secondary-button:hover:not(:disabled) { opacity: var(--hover-dim); }
+.field { display: grid; gap: .3rem; font-size: var(--text-base); font-weight: 600; }
+.field em { font-weight: 400; font-style: normal; color: #4b5563; }
+.field input, .field textarea { width: 100%; min-height: 2.75rem; padding: .55rem .75rem; border: 1px solid #9ca3af; border-radius: var(--control-radius); background: #fff; font-weight: 400; color: var(--color-ink); }
+
+
+
+.account-page { width: 100%; max-width: 60rem; margin-inline: auto; padding-top: .75rem; align-content: start; }
+
+/* Line fields: a line under the box, with the name inside it until there is something typed. */
+.line-box { position: relative; display: flex; align-items: center; border-bottom: 1px solid #6b7280; }
+.line-box::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--color-action); scale: 0 1; transition: scale var(--motion-base) ease; }
+.line-box:focus-within::after { scale: 1 1; }
+.line-box input, .line-box textarea { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--color-ink); }
+.line-box input { height: 3.25rem; padding: 1.25rem 0 .25rem; }
+.line-box textarea { min-height: 4.5rem; padding: 1.5rem 0 .25rem; line-height: 1.5; resize: vertical; }
+/* The line under the box shows where the typing goes. */
+.line-box input:focus, .line-box textarea:focus { outline: none; }
+.line-box label { position: absolute; left: 0; top: 1.125rem; color: #4b5563; pointer-events: none; transition: top var(--motion-fast) ease, font-size var(--motion-fast) ease; }
+.line-box :is(input, textarea):focus + label, .line-box :is(input, textarea):not(:placeholder-shown) + label, .line-box input:autofill + label { top: .125rem; font-size: var(--text-sm); }
+.line-required { color: #b3261e; }
+.has-problem .line-box { border-bottom-color: #b3261e; }
+.line-problem { margin-top: .25rem; font-size: var(--text-sm); color: #b3261e; }
+

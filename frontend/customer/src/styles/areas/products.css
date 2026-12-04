@@ -1,0 +1,44 @@
+.catalog-main { min-width: 0; }
+.browse-main { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2rem; container: browse / inline-size; }
+
+/* Open white cards in a clean grid with generous whitespace and no row lines. */
+.catalog-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.25rem 1.25rem; list-style: none; padding: .5rem 0 1rem; margin: 0; }
+.catalog-grid > li { min-width: 0; }
+@media (min-width: 1200px) {
+  .catalog-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; column-gap: 1rem; }
+}
+
+/* Product card, shared by the product rows and the full list */
+/* A white card with a soft shadow: the picture, the name, the price, a thin line, and under it the button that puts the product in the cart. */
+.product-card { position: relative; height: 100%; padding: .75rem; border-radius: var(--ui-radius); background: #fff; box-shadow: 0 2px 10px rgb(18 17 17 / .1); }
+.product-tile { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; background: #fff; color: var(--color-header-text); text-align: left; text-decoration: none; }
+.product-tile:hover, .product-tile:focus-visible { text-decoration: none; }
+.product-tile:focus-visible { outline-offset: 2px; }
+.product-tile-image { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border-radius: var(--media-radius); background: #fff; }
+.product-photo { position: absolute; inset: 0; width: 100%; height: 100%; padding: clamp(.375rem, 1vw, .75rem); object-fit: contain; }
+.image-placeholder { display: grid; place-content: center; justify-items: center; gap: .5rem; width: 100%; height: 100%; background: #f4f8f7; color: #4b5563; font-size: var(--text-sm); }
+.image-placeholder img { width: 38%; max-width: 6rem; opacity: .35; }
+.product-tile .image-placeholder { background: #f8f9fa; }
+.product-tile-body { display: flex; flex: 1; flex-direction: column; gap: .625rem; padding: .75rem 0 0; }
+.product-tile-name { display: -webkit-box; min-height: 4.35em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: var(--text-sm); line-height: 1.45; color: var(--color-header-text); overflow-wrap: anywhere; }
+.product-tile-name b { font-weight: 700; }
+.product-tile-unit { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: #6b7280; }
+.product-tile-foot { display: grid; gap: .625rem; margin-top: auto; }
+.product-tile-price { display: flex; min-width: 0; align-items: baseline; gap: .25rem; }
+/* Under the line the card keeps this space free for the cart button, which lies over it. */
+.product-tile-cart-space { display: block; width: 100%; height: 3.25rem; border-top: 1px solid var(--color-hairline); }
+.product-tile-cart { position: absolute; left: .75rem; bottom: 1.125rem; display: inline-flex; align-items: center; gap: .5rem; height: 2.25rem; padding-inline: .9rem; border-radius: var(--control-radius); background: var(--color-header-dark); color: #fff; font-size: var(--text-sm); font-weight: 700; }
+/* The button is small to look at; the area that takes a finger is larger. */
+.product-tile-cart::after { content: ''; position: absolute; inset: -.375rem; }
+.product-tile-cart:hover { opacity: var(--hover-dim); }
+/* While the product goes into the cart the button keeps its colour and its icon turns. */
+@keyframes spin-round { to { rotate: 360deg; } }
+.is-loading svg { animation: spin-round 700ms linear infinite; }
+.product-tile-cart:disabled, .primary-button.is-loading:disabled { opacity: 1; cursor: progress; }
+.product-tile-cart svg { width: 1.25rem; height: 1.25rem; }
+.product-tile-amount { font-size: var(--text-lg); font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; color: #3d4854; overflow-wrap: anywhere; }
+
+.store-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding-top: .5rem; color: #4b5563; font-size: var(--text-sm); }
+.pagination-controls { display: flex; align-items: center; gap: .6rem; }
+.pagination-controls button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: var(--control-radius); background: var(--color-subtle); color: var(--color-ink); }
+.pagination-controls button:disabled { opacity: .45; }

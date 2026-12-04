@@ -1,0 +1,111 @@
+@media (max-width: 1100px) {
+  .is-boxed .product-rail .rail-list > li { width: calc((100% - 3rem) / 4); }
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .product-view { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: 'gallery order' 'gallery about'; }
+}
+
+@media (max-width: 900px) {
+  .category-drawer-button { display: grid; }
+}
+
+@media (max-width: 760px) {
+  .product-view { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: 'gallery' 'order' 'about'; gap: 1.25rem; }
+  /* On a phone the small pictures go back under the large one. */
+  .product-gallery.has-thumbs { grid-template-columns: minmax(0, 1fr); }
+  .has-thumbs .product-main-image { grid-column: 1; grid-row: 1; }
+  .has-thumbs .product-thumbs { grid-column: 1; grid-row: 2; flex-direction: row; justify-content: center; }
+  /* The large view takes the whole screen, with the small pictures under it. */
+  .image-viewer { width: 100%; height: 100dvh; border-radius: 0; }
+  .image-viewer-panel { padding-inline: 1rem; }
+  .image-viewer-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .image-viewer-body .product-thumbs { grid-row: 2; flex-direction: row; justify-content: safe center; }
+  .checkout { grid-template-columns: minmax(0, 1fr); }
+  /* Room at the end, so the back-to-top button does not cover the way on. */
+  .cart-page { padding-bottom: 2rem; }
+  .checkout-header-inner { grid-template-columns: auto minmax(0, 1fr); min-height: 4.5rem; }
+  .checkout-header .store-brand { grid-column: 1; grid-row: 1; }
+  .checkout-header-back { grid-column: 2; grid-row: 1; }
+  /* The logo and the way back are enough on a narrow screen; the card names the page. */
+  .checkout-header-title { display: none; }
+  .store-main { gap: 1.5rem; }
+  .is-boxed .product-rail .rail-list > li { width: calc((100% - 2rem) / 3); }
+  .section-heading, .product-row-bar h2 { font-size: var(--text-xl); }
+  .product-price strong { font-size: var(--text-2xl); }
+  .product-rail .rail-list { gap: 1rem; }
+  .product-rail .rail-list > li { width: calc((100% - 2rem) / 3); }
+  .product-rail { padding-inline: 0; }
+  .product-rail .rail-button { display: none; }
+  .product-box-head { padding-inline-end: .75rem; }
+  .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem 1rem; }
+  #catalog, .store-promotions, .campaign-section, .product-row { scroll-margin-top: 11rem; }
+}
+
+@media (max-width: 520px) {
+  .store-container { width: calc(100% - 1.25rem); --store-gutter: .625rem; }
+  /* Each name stands above its value. */
+  .product-spec > div { grid-template-columns: minmax(0, 1fr); }
+  .product-row.is-boxed { padding-inline: .75rem; border-top-left-radius: 2.25rem; }
+  .is-boxed .product-rail .rail-list { gap: .75rem; }
+  .is-boxed .product-rail .rail-list > li { width: calc((100% - .75rem) / 2); }
+  .product-box-head h2 { font-size: var(--text-lg); }
+  /* The title wraps on a phone, where the triangle would stand on its own. */
+  .product-box-head .product-box-more { display: none; }
+  .checkout-card { padding: .75rem; }
+  .checkout-part { padding-inline: .75rem; }
+  .checkout-payment { padding: .75rem; }
+  .checkout-payment label { flex: 1; width: auto; min-width: 0; }
+  .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem .875rem; }
+  .product-rail .rail-list { gap: .875rem; }
+  .product-rail .rail-list > li { width: calc((100% - .875rem) / 2); }
+  .product-tile-cart-space { height: 3rem; }
+  .product-tile-cart { bottom: 1rem; height: 2rem; padding-inline: .7rem; }
+  .store-carousel { aspect-ratio: 16 / 9; }
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .store-topbar-inner:has(.category-drawer-button) .store-search { margin-left: 3rem; }
+}
+
+/* Narrow header: the message, then the logo with account and cart, then search. */
+@media (max-width: 760px) {
+  .store-topbar { border-bottom: 0; }
+  .category-drawer { inset-inline: 0; width: 100vw; }
+  .breadcrumb ol { display: block; padding-block: .35rem; line-height: 1.6; }
+  .breadcrumb li { display: inline; }
+  .breadcrumb :is(a, .breadcrumb-current) { padding-block: 0; }
+  .breadcrumb-current { font-weight: 400; }
+  .breadcrumb-separator { display: inline-block; width: .75rem; height: .75rem; margin-inline: .375rem; vertical-align: -.1em; }
+  .store-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'utility utility utility' 'menu brand actions' 'search search search'; border-bottom: 1px solid var(--color-hairline); }
+  .category-drawer-button { grid-area: menu; align-self: center; }
+  .store-utility { grid-area: utility; padding-right: 0; }
+  .store-announcement { font-size: var(--text-sm); }
+  .store-topbar-inner { display: contents; }
+  .store-brand { grid-area: brand; align-self: center; justify-self: start; max-width: 100%; }
+  /* Flush with the edge of the screen: it takes back the margin the container leaves at the side. */
+  .store-actions { grid-area: actions; position: relative; height: 3.75rem; margin-right: calc(-1 * var(--store-gutter, 1rem)); }
+  .store-action { width: 4.25rem; gap: .2rem; font-size: var(--text-sm); }
+  .store-action svg { width: 1.6rem; height: 1.6rem; }
+  .store-search { grid-area: search; width: auto; margin: .25rem 0 .5rem; }
+}
+
+@media (max-width: 760px) {
+  html:has(.store-topbar.is-searching) { overflow: hidden; }
+  /* Above the other things that float over the page, but under the toast. */
+  .store-topbar.is-searching { z-index: 44; }
+  .search-backdrop { display: block; }
+  .search-panel { right: 0; width: auto; max-height: calc(100vh - 11rem); max-height: calc(100dvh - 11rem); padding: .75rem; }
+  .search-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Keep the field and its contents aligned when the backdrop opens. */
+  .is-searching .store-search { z-index: 9; box-shadow: 0 0 0 1px var(--color-action), 0 4px 14px rgb(0 0 0 / .25); }
+}
+
+/* Beside the sidebar the column is narrower than the screen, so the rows go by its width. The
+   arrows stay inside the column, clear of the sidebar. */
+@media (min-width: 761px) {
+  @container browse (max-width: 760px) {
+    .product-rail .rail-list { gap: 1rem; }
+    .product-row:not(.is-boxed) .product-rail .rail-list > li { width: calc((100% - 2rem) / 3); }
+  }
+}

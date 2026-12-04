@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Models\ProductRepository;
-use Sptc\MasterData\Services\ProductImage;
-use Sptc\MasterData\Services\ProductImageUrl;
+use App\Core\Config;
+use App\Models\ProductRepository;
+use App\Services\ProductImage;
+use App\Services\ProductImageUrl;
 
 it('builds, parses, and looks up clean product image URLs and legacy paths', function () {
     $root = sys_get_temp_dir() . '/sptc-prod-url-' . bin2hex(random_bytes(8));
@@ -92,6 +92,17 @@ it('looks up products by full clean product image URLs and reports VARCHAR(200) 
         expect($repo->updateImage('1', 'SP-0001', 1, null, $cleanUrl))->toBeTrue()
             ->and($repo->findImagePath('SP-0001/photo.jpg', ['SP-0001/photo.jpg', $cleanUrl]))->toBe(['code' => 'SP-0001', 'slot' => 1])
             ->and($repo->findImagePath('SP-0001/other.jpg', ['SP-0001/other.jpg']))->toBeNull();
+
+        // The public check reads only the product named by the folder.
+        $db->exec("INSERT INTO products (code, name, price, image2) VALUES ('SP-0002.', 'สินค้าสอง', '20.00', 'storage/product-images/SP-0002%2E/old.png')");
+        expect($repo->findImageInProductFolder('SP-0001/photo.jpg', ['SP-0001/photo.jpg', $cleanUrl]))->toBe(['code' => 'SP-0001', 'slot' => 1])
+            ->and($repo->findImageInProductFolder('storage/product-images/SP-0002%2E/old.png', ['SP-0002%2E/old.png', 'storage/product-images/SP-0002%2E/old.png']))->toBe(['code' => 'SP-0002.', 'slot' => 2])
+            ->and($repo->findImageInProductFolder('SP-0002%2E/photo.jpg', ['SP-0002%2E/photo.jpg', $cleanUrl]))->toBeNull()
+            ->and($repo->findImageInProductFolder('SP-0001/other.jpg', ['SP-0001/other.jpg']))->toBeNull()
+            ->and($repo->findImageInProductFolder('SP-0002./old.png', ['SP-0002./old.png']))->toBeNull()
+            ->and($repo->findImageInProductFolder('photo.jpg', ['photo.jpg', $cleanUrl]))->toBeNull()
+            ->and($repo->findImageInProductFolder('/photo.jpg', ['/photo.jpg']))->toBeNull()
+            ->and($repo->findImageInProductFolder('SP-9999/photo.jpg', ['SP-9999/photo.jpg', $cleanUrl]))->toBeNull();
     } finally {
         if ($previousMode === null) unset($_ENV['APP_MODE']);
         else $_ENV['APP_MODE'] = $previousMode;

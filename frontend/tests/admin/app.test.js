@@ -126,6 +126,187 @@ it('restores edit fields and staged image deletion with their original conflict 
   expect(restored.imageSlots[0]).toMatchObject({ deletePending: true, expectedDeletePath: 'P1/old.png' });
 });
 
+it('sends the chosen product sort from page 1, remembers it and ignores unknown values', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ addEventListener() {}, removeEventListener() {} }) });
+  const storage = new Map();
+  vi.stubGlobal('sessionStorage', { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) });
+  const fetch = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ items: [], page: 1, pageSize: 50, total: 0, totalPages: 1 })));
+  vi.stubGlobal('fetch', fetch);
+  const params = (call) => new URL(fetch.mock.calls[call][0], 'http://localhost').searchParams;
+  const app = createAppModel();
+
+  await app.loadProducts(1);
+  expect([params(0).has('sort'), params(0).has('dir')]).toEqual([false, false]);
+  app.page = 3;
+  await app.changeSort('price-desc');
+  expect([params(1).get('sort'), params(1).get('dir'), params(1).get('page')]).toEqual(['price', 'desc', '1']);
+  expect(createAppModel().sortValue).toBe('price-desc');
+  await app.changeSort('cost-asc');
+  expect(app.sortValue).toBe('');
+  expect(params(2).has('sort')).toBe(false);
+  storage.set('sptc.product-sort', 'cost-asc');
+  expect(createAppModel().sortValue).toBe('');
+});
+
+it('drops a remembered category or unit that no longer exists and loads the list without it', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ addEventListener() {}, removeEventListener() {} }) });
+  const storage = new Map([['sptc.product-type', 'ลบไปแล้ว'], ['sptc.product-unit', 'กล่อง']]);
+  vi.stubGlobal('sessionStorage', { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) });
+  const fetch = vi.fn().mockImplementation(async (url) => {
+    const href = String(url);
+    if (href.includes('product-types')) return new Response(JSON.stringify({ items: ['กระเบื้อง', 'งานประปา'] }));
+    if (href.includes('product-units')) return new Response(JSON.stringify({ items: ['กล่อง', 'ชิ้น'] }));
+    return new Response(JSON.stringify({ items: [], page: 1, pageSize: 50, total: 0, totalPages: 1 }));
+  });
+  vi.stubGlobal('fetch', fetch);
+  const app = createAppModel();
+  expect([app.selectedType, app.selectedUnit]).toEqual(['ลบไปแล้ว', 'กล่อง']);
+  app.catalogLoaded = true;
+  await app.loadTypes();
+  await app.loadUnits();
+  await vi.waitFor(() => expect(app.productsBusy).toBe(false));
+  expect([app.selectedType, app.selectedUnit]).toEqual(['', 'กล่อง']);
+  expect(storage.has('sptc.product-type')).toBe(false);
+  const productCalls = fetch.mock.calls.map(([url]) => new URL(url, 'http://localhost')).filter((url) => url.pathname.endsWith('/products'));
+  expect(productCalls).toHaveLength(1);
+  expect([productCalls[0].searchParams.get('type'), productCalls[0].searchParams.get('unit')]).toEqual(['', 'กล่อง']);
+});
+
+it('forgets everything the tab remembered when the session ends, except the tab id and other sites', () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ addEventListener() {}, removeEventListener() {} }) });
+  const storage = new Map([
+    ['sptc.image-draft-tab', 'tab-1'],
+    ['sptc.product-sort', 'price-desc'], ['sptc.product-type', 'กระเบื้อง'], ['sptc.product-unit', 'กล่อง'],
+    ['sptc.page-size', '20'], ['sptc.product-view', 'grid'], ['sptc.show-product-images', 'true'],
+    ['sptc.website-image-view.promo-sale', 'card'], ['sptc.website-image-level.promotion-level', '2'],
+    ['sptc.active-page.demo', 'promo-sale'], ['sptc.sidebar.desktop', 'closed'],
+    ['sptc.open-product', '{"id":"1"}'], ['sptc.product-edit', '{}'],
+    [JSON.stringify(['sptc.website-image-editor', 'demo', 'promo-sale']), JSON.stringify({ token: 'draft-1' })],
+    ['other-site.setting', 'keep'],
+  ]);
+  vi.stubGlobal('sessionStorage', {
+    get length() { return storage.size; },
+    key: (index) => [...storage.keys()][index] ?? null,
+    getItem: (key) => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: (key) => storage.delete(key),
+  });
+  const app = createAppModel();
+  expect([app.sortValue, app.pageSize]).toEqual(['price-desc', 20]);
+  app.clearCatalog();
+  expect([...storage.keys()].sort()).toEqual(['other-site.setting', 'sptc.image-draft-tab']);
+  expect([app.sortValue, app.selectedType, app.selectedUnit, app.pageSize]).toEqual(['', '', '', 50]);
+  const fresh = createAppModel();
+  expect([fresh.sortValue, fresh.pageSize, fresh.sidebarOpen]).toEqual(['', 50, true]);
+});
+
+it('refreshes the list, filter choices and pictures for the same page, filters and sort', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ addEventListener() {}, removeEventListener() {} }) });
+  const storage = new Map();
+  vi.stubGlobal('sessionStorage', { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) });
+  const fetch = vi.fn().mockImplementation(async (url) => {
+    const href = String(url);
+    if (href.includes('product-types')) return new Response(JSON.stringify({ items: ['งานประปา'] }));
+    if (href.includes('product-units')) return new Response(JSON.stringify({ items: ['ชิ้น'] }));
+    return new Response(JSON.stringify({ items: [], page: 3, pageSize: 20, total: 60, totalPages: 3 }));
+  });
+  vi.stubGlobal('fetch', fetch);
+  const app = createAppModel();
+  Object.assign(app, { page: 3, pageSize: 20, search: 'ท่อ', selectedType: 'งานประปา', sortValue: 'price-desc' });
+  const version = app.catalogImageVersion;
+  await new Promise((resolve) => setTimeout(resolve, 2));
+  await app.refreshCatalog();
+  const paths = fetch.mock.calls.map(([url]) => new URL(url, 'http://localhost'));
+  expect(paths.map((url) => url.pathname.split('/').pop()).sort()).toEqual(['product-types', 'product-units', 'products']);
+  const products = paths.find((url) => url.pathname.endsWith('/products')).searchParams;
+  expect(['page', 'pageSize', 'q', 'type', 'sort', 'dir'].map((key) => products.get(key))).toEqual(['3', '20', 'ท่อ', 'งานประปา', 'price', 'desc']);
+  expect(app.catalogImageVersion).toBeGreaterThan(version);
+  app.productsBusy = true;
+  expect(app.refreshCatalog()).toBeUndefined();
+  expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+it('opens the same page and search after a browser reload', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ addEventListener() {}, removeEventListener() {} }) });
+  const storage = new Map();
+  vi.stubGlobal('sessionStorage', { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)), removeItem: (key) => storage.delete(key) });
+  const fetch = vi.fn().mockImplementation(async (url) => {
+    const href = String(url);
+    if (!href.includes('/products')) return new Response(JSON.stringify({ items: [] }));
+    const page = Number(new URL(href, 'http://localhost').searchParams.get('page'));
+    return new Response(JSON.stringify({ items: [{ id: String(page), code: `SP-${page}` }], page, pageSize: 50, total: 293, totalPages: 6 }));
+  });
+  vi.stubGlobal('fetch', fetch);
+  const first = createAppModel();
+  first.searchInput = 'ท่อ';
+  await first.submitSearch();
+  await first.loadProducts(4);
+
+  const reloaded = createAppModel();
+  expect([reloaded.search, reloaded.searchInput, reloaded.page, reloaded.totalPages, reloaded.showPagination]).toEqual(['ท่อ', 'ท่อ', 4, 6, true]);
+  reloaded.ensureCatalog();
+  await vi.waitFor(() => expect(reloaded.productsBusy).toBe(false));
+  const query = new URL(fetch.mock.calls.at(-1)[0], 'http://localhost').searchParams;
+  expect([query.get('q'), query.get('page')]).toEqual(['ท่อ', '4']);
+
+  storage.set('sptc.product-page', JSON.stringify({ page: 9, total: 5, totalPages: 2 }));
+  expect([createAppModel().page, createAppModel().total]).toEqual([1, 0]);
+});
+
+it('keeps the rows and page numbers on screen while refreshing, and the page numbers while paging', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ addEventListener() {}, removeEventListener() {} }) });
+  let reply;
+  const fetch = vi.fn().mockImplementation(async (url) => {
+    if (!String(url).includes('/products')) return new Response(JSON.stringify({ items: [] }));
+    await new Promise((resolve) => { reply = resolve; });
+    return new Response(JSON.stringify({ items: [{ id: '2', code: 'SP-2' }], page: 2, pageSize: 1, total: 3, totalPages: 3 }));
+  });
+  vi.stubGlobal('fetch', fetch);
+  const app = createAppModel();
+  Object.assign(app, { items: [{ id: '1', code: 'SP-1' }], page: 2, pageSize: 1, total: 3, totalPages: 3 });
+  const refreshed = app.refreshCatalog();
+  await vi.waitFor(() => expect(reply).toBeTypeOf('function'));
+  expect(app.items).toEqual([{ id: '1', code: 'SP-1' }]);
+  expect([app.showPagination, app.showListSpinner, app.atLastPage]).toEqual([true, false, true]);
+  reply();
+  await refreshed;
+  expect(app.items).toEqual([{ id: '2', code: 'SP-2' }]);
+  expect([app.refreshing, app.productsBusy]).toEqual([false, false]);
+
+  reply = undefined;
+  const paged = app.nextPage();
+  await vi.waitFor(() => expect(reply).toBeTypeOf('function'));
+  expect([app.items.length, app.showPagination, app.showListSpinner, app.page, app.atLastPage]).toEqual([0, true, true, 3, true]);
+  reply();
+  await paged;
+});
+
+it('searches for the code of a product chosen from the suggestions', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ addEventListener() {}, removeEventListener() {} }) });
+  const fetch = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ items: [], page: 1, pageSize: 50, total: 0, totalPages: 1 })));
+  vi.stubGlobal('fetch', fetch);
+  const app = createAppModel();
+  Object.assign(app, { searchInput: 'สี', page: 4 });
+  await app.searchFor('0010002');
+  expect(app.searchInput).toBe('0010002');
+  expect(app.search).toBe('0010002');
+  const query = new URL(fetch.mock.calls.at(-1)[0], 'http://localhost').searchParams;
+  expect([query.get('q'), query.get('page')]).toEqual(['0010002', '1']);
+});
+
+it('asks for eight suggestions within the chosen category and unit', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ addEventListener() {}, removeEventListener() {} }) });
+  const fetch = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ items: [{ id: '1', code: 'SP-1', name: 'ท่อ' }], page: 1, pageSize: 8, total: 25, totalPages: 4 })));
+  vi.stubGlobal('fetch', fetch);
+  const app = createAppModel();
+  Object.assign(app, { selectedType: 'งานประปา', selectedUnit: 'เส้น', page: 3, sortValue: 'price-desc' });
+  const suggestions = await app.suggestProducts('ท่อ', new AbortController().signal);
+  expect(suggestions).toEqual({ items: [{ id: '1', code: 'SP-1', name: 'ท่อ' }], total: 25 });
+  const query = new URL(fetch.mock.calls[0][0], 'http://localhost').searchParams;
+  expect(['q', 'type', 'unit', 'page', 'pageSize'].map((key) => query.get(key))).toEqual(['ท่อ', 'งานประปา', 'เส้น', '1', '8']);
+  expect(app.page).toBe(3);
+});
+
 it('combines authentication and product state without freezing reactive getters', async () => {
   vi.stubGlobal('window', { matchMedia: () => ({ addEventListener() {}, removeEventListener() {} }) });
   const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [], page: 1, pageSize: 15, total: 0, totalPages: 1 })));
@@ -182,6 +363,21 @@ it('loads and saves a short note with the original value for conflict detection'
   expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ id: 'P1', expectedNote: 'เดิม', note: 'ใหม่' });
   expect(app.shortNote).toBe('ใหม่');
   expect(app.editingShortNote).toBe(false);
+});
+
+it('takes the size of the short note from the server, as the column has a size of its own', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ addEventListener() {}, removeEventListener() {} }) });
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ note: 'เดิม', maxLength: 100 }))));
+  const app = createAppModel();
+  app.selectedProduct = { id: 'P1' };
+  expect(app.shortNoteLimit).toBe(255);
+  await app.loadShortNote();
+  expect(app.shortNoteLimit).toBe(100);
+  // Longer than that is refused here, with the real size in the message, and nothing is sent.
+  app.shortNoteInput = 'ก'.repeat(101);
+  await app.saveDetail();
+  expect(app.shortNoteError).toContain('100');
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 it('saves both selected images and retains a failed image for retry', async () => {
@@ -242,6 +438,7 @@ it('restores an open product using fresh data for the same user', async () => {
   app.loadImages = vi.fn();
   app.loadNote = vi.fn();
   app.loadShortNote = vi.fn();
+  app.loadPrices = vi.fn();
   await app.restoreProduct();
   expect(app.detailOpen).toBe(true);
   expect(app.selectedProduct).toEqual(fresh);
@@ -293,7 +490,7 @@ it('saves changed fields together and retains failed changes for retry', async (
   expect(app.note).toBe('เดิม');
   expect(app.editingDetail).toBe(true);
   expect(app.detailSaveError).toContain('ราคาขาย');
-  expect(app.detailSaveError).toContain('คำอธิบายสินค้า');
+  expect(app.detailSaveError).toContain('รายละเอียดสินค้า');
   expect(fetch).toHaveBeenCalledTimes(2);
 });
 
@@ -434,4 +631,110 @@ it('saves pasted product image URLs, restores URL drafts across reload, and vali
     missing: false,
   });
   expect(restored.editingDetail).toBe(false);
+});
+
+it('ends booting after session check and loads products lazily when refreshing on a website image page', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
+  const storage = new Map([['sptc.active-page.demo', 'promo-banner']]);
+  vi.stubGlobal('sessionStorage', { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) });
+
+  let resolveProducts;
+  const fetch = vi.fn((url) => {
+    const href = String(url);
+    if (href.includes('session')) return Promise.resolve(new Response(JSON.stringify({ user: { username: 'demo' }, csrf: 'token', demo: true })));
+    if (href.includes('products')) return new Promise((resolve) => { resolveProducts = resolve; });
+    return Promise.resolve(new Response(JSON.stringify({ items: [] })));
+  });
+  vi.stubGlobal('fetch', fetch);
+
+  // Refreshing on a website image page opens the shell without fetching products.
+  const onImagePage = createAppModel();
+  onImagePage.$nextTick = () => {};
+  await onImagePage.init();
+  expect(onImagePage.booting).toBe(false);
+  expect(onImagePage.catalogLoaded).toBe(false);
+  expect(fetch).toHaveBeenCalledTimes(1);
+
+  // Navigating to products loads the catalog on demand.
+  await onImagePage.showProducts();
+  expect(onImagePage.catalogLoaded).toBe(true);
+  expect(onImagePage.productsBusy).toBe(true);
+  resolveProducts(new Response(JSON.stringify({ items: [], page: 1, pageSize: 50, total: 0, totalPages: 1 })));
+  await vi.waitFor(() => expect(onImagePage.productsBusy).toBe(false));
+
+  // Refreshing on the product page stops booting immediately while products continue loading in the page body.
+  storage.set('sptc.active-page.demo', 'products');
+  const onProductPage = createAppModel();
+  onProductPage.$nextTick = () => {};
+  await onProductPage.init();
+  expect(onProductPage.booting).toBe(false);
+  expect(onProductPage.productsBusy).toBe(true);
+  resolveProducts(new Response(JSON.stringify({ items: [], page: 1, pageSize: 50, total: 0, totalPages: 1 })));
+  await vi.waitFor(() => expect(onProductPage.productsBusy).toBe(false));
+});
+
+it('loads, restores drafts, and saves multi-level prices (1-4) including clearing level 2-4 and partial failures', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ addEventListener() {}, removeEventListener() {} }) });
+  const storage = new Map();
+  vi.stubGlobal('sessionStorage', { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) });
+  const pricePayload = {
+    multiLevel: true,
+    prices: { 1: '100.00', 2: '90.00', 3: null, 4: '75.00' },
+    levels: [
+      { level: 1, label: 'ขายปลีก', price: '100.00' },
+      { level: 2, label: 'ขายส่ง 1', price: '90.00' },
+      { level: 3, label: 'ขายส่ง 2', price: null },
+      { level: 4, label: 'พิเศษ', price: '75.00' },
+    ],
+  };
+  const fetch = vi.fn(async (url, options) => {
+    const href = String(url);
+    if (href.includes('product-prices')) return new Response(JSON.stringify(pricePayload));
+    if (href.includes('update-price')) {
+      const body = JSON.parse(options.body);
+      if (body.level === 4) return new Response(JSON.stringify({ error: 'price_changed' }), { status: 409 });
+      return new Response(JSON.stringify({ ok: true, level: body.level ?? 1, price: body.price }));
+    }
+    return new Response(JSON.stringify({ items: [], total: 0, page: 1, totalPages: 1 }));
+  });
+  vi.stubGlobal('fetch', fetch);
+
+  const app = createAppModel();
+  app.user = { username: 'demo' };
+  app.csrf = 'token';
+  app.detailOpen = true;
+  app.selectedProduct = { id: 'P1', price: '100.00' };
+  await app.loadPrices();
+  expect(app.priceMultiLevel).toBe(true);
+  expect(app.levelPriceInputs).toEqual({ 2: '90.00', 3: '', 4: '75.00' });
+
+  app.startDetailEdit();
+  app.levelPriceInputs[2] = '';
+  app.levelPriceInputs[3] = '82.50';
+  app.levelPriceInputs[4] = '70.00';
+  app.persistDetailEdit();
+
+  // Draft restores level 2-4 edits and their original conflict values.
+  const restored = createAppModel();
+  restored.user = { username: 'demo' };
+  restored.csrf = 'token';
+  restored.detailOpen = true;
+  restored.selectedProduct = { id: 'P1', price: '100.00' };
+  await restored.loadPrices();
+  restored.restoreDetailEdit();
+  expect(restored.levelPriceInputs).toEqual({ 2: '', 3: '82.50', 4: '70.00' });
+
+  await restored.saveDetail();
+  const updates = fetch.mock.calls.filter(([url]) => String(url).includes('update-price')).map(([, opts]) => JSON.parse(opts.body));
+  expect(updates).toEqual([
+    { id: 'P1', level: 2, expectedPrice: '90.00', price: null },
+    { id: 'P1', level: 3, expectedPrice: null, price: '82.50' },
+    { id: 'P1', level: 4, expectedPrice: '75.00', price: '70.00' },
+  ]);
+  expect(restored.levelPriceEntry(2).price).toBeNull();
+  expect(restored.levelPriceEntry(3).price).toBe('82.50');
+  expect(restored.levelPriceErrors[4]).toContain('เปลี่ยนแปลงแล้ว');
+  expect(restored.detailSaveError).toContain('ราคาขายระดับ 2');
+  expect(restored.detailSaveError).toContain('ราคาขายระดับ 4');
+  expect(restored.editingDetail).toBe(true);
 });

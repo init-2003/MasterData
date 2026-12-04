@@ -290,10 +290,12 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
     <header className="detail-header">
       <h2 id="website-image-editor-heading" tabIndex={-1} ref={heading}>{item.id ? 'แก้ไขภาพ' : 'เพิ่มภาพ'}</h2>
       <div className="detail-header-actions">
-        <button type="button" className="button button-muted" onClick={close} disabled={saving}>ยกเลิก</button>
-        <button type="submit" form="website-image-editor-form" className="button button-primary" disabled={saving || restoringFile}>
-          {saving ? 'กำลังบันทึก…' : 'บันทึก'}
-        </button>
+        <div className="detail-mode-actions" data-editing="true">
+          <button type="button" className="button button-muted" onClick={close} disabled={saving}>ยกเลิก</button>
+          <button type="submit" form="website-image-editor-form" className="button button-primary" disabled={saving || restoringFile}>
+            {saving ? 'กำลังบันทึก…' : 'บันทึก'}
+          </button>
+        </div>
         <button type="button" className="sidebar-icon-button" aria-label="ปิดรายละเอียด" onClick={close} disabled={saving}>
           <X aria-hidden="true" />
         </button>
@@ -309,10 +311,10 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
           <input type="hidden" name="source" value={mode} />
           <div className="website-image-mode-switch" data-mode={mode} role="group" aria-label="วิธีเพิ่มภาพ">
             <button type="button" aria-pressed={mode === 'upload'} onClick={() => switchMode('upload')}>
-              <Upload aria-hidden="true" /> อัปโหลดไฟล์
+              <Upload aria-hidden="true" /> Upload File
             </button>
             <button type="button" aria-pressed={mode === 'url'} onClick={() => switchMode('url')}>
-              <Link2 aria-hidden="true" /> ใส่ลิงก์ภาพ
+              <Link2 aria-hidden="true" /> Enter Image URL
             </button>
           </div>
           <div className={`product-image-frame website-image-drop${previewUrl ? ' has-image' : (mode === 'upload' ? ' is-editable' : '')}${dragging ? ' is-dragging' : ''}`}
@@ -331,22 +333,22 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
               : (mode === 'upload'
                 ? <button type="button" className="product-image-placeholder" onClick={() => fileInput.current?.click()}>
                   <span className="image-placeholder-badge"><Upload aria-hidden="true" /></span>
-                  <strong>คลิกหรือลากภาพมาวาง</strong><span>JPEG, PNG, WebP, AVIF · ไม่เกิน 12 MB</span>
+                  <strong>Click or drag an image here</strong><span>JPEG, PNG, WebP, AVIF · Up to 12 MB</span>
                 </button>
                 : <div className="product-image-placeholder">
                   <span className="image-placeholder-badge"><Link2 aria-hidden="true" /></span>
-                  <strong>กรอกลิงก์ภาพเพื่อดูตัวอย่าง</strong>
-                  <span>{config.allowedImageHosts.length > 0 ? 'ใช้ได้เฉพาะโดเมนที่ผู้ดูแลอนุญาต' : 'วางลิงก์ภาพที่ขึ้นต้นด้วย http:// หรือ https://'}</span>
+                  <strong>Enter an image URL to preview</strong>
+                  <span>{config.allowedImageHosts.length > 0 ? 'Only administrator-approved domains are allowed' : 'Paste an image URL starting with http:// or https://'}</span>
                 </div>)}
           </div>
           {mode === 'upload' ? <>
-            <label className="website-image-file">{item.id ? 'เปลี่ยนภาพ' : 'ไฟล์ภาพ'}
+            <label className="website-image-file">{item.id ? 'Change image' : 'Image file'}
               <span className="website-image-file-control">
                 <input ref={fileInput} name="image" type="file" accept="image/jpeg,image/png,image/webp,image/avif,.avif" required={fileRequired && !preview}
                   onChange={(event) => selectFile(event.currentTarget.files[0])} />
-                <span className="website-image-file-button" aria-hidden="true">เลือกไฟล์</span>
+                <span className="website-image-file-button" aria-hidden="true">Choose File</span>
                 <span className="website-image-file-name" aria-hidden="true">
-                  {preview ? currentDraft.current.fileName : 'ยังไม่ได้เลือกไฟล์'}
+                  {preview ? currentDraft.current.fileName : 'No file chosen'}
                 </span>
               </span>
             </label>
@@ -358,16 +360,16 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
                 <span>ลิงก์ภาพปัจจุบัน</span>
                 <button type="button" className="website-image-copy-button" onClick={copyCurrentUrl} aria-label="คัดลอกลิงก์ภาพปัจจุบัน">
                   {copiedUrl ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                  <span>{copiedUrl ? 'คัดลอกแล้ว' : 'คัดลอก'}</span>
+                  <span>{copiedUrl ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
               <code>{item.imageUrl}</code>
             </div>}
             {dropError && <p className="inline-error" role="alert">{dropError}</p>}
           </> : <>
-            <label>ลิงก์ภาพ
+            <label>Image URL
               <input ref={urlInput} name="imageUrl" type="url" inputMode="url"
-                placeholder="https://cdn.example.com/images/banner.jpg"
+                placeholder="Paste link here"
                 required value={imageUrlInput}
                 onChange={(event) => changeImageUrl(event.currentTarget.value)} />
             </label>
@@ -391,7 +393,7 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
           <label>{titleRequired ? 'ชื่อภาพ' : 'คำอธิบาย (ไม่บังคับ)'}
             <input name="title" maxLength={menu.id === 'carousel' ? 255 : 200} required={titleRequired} defaultValue={fields.title} />
           </label>
-          <label>ลิงก์เมื่อลูกค้ากดภาพ (ไม่บังคับ)
+          <label>ลิงก์ (ไม่บังคับ)
             <input ref={clickLinkInput} name="linkUrl" type="text" inputMode="url" autoComplete="off" spellCheck={false}
               placeholder="https://example.com/promotion" value={linkInput}
               aria-invalid={linkError ? 'true' : undefined}
@@ -404,7 +406,6 @@ export function WebsiteImageEditor({ open, draft, username, menu, config = defau
               : 'ลิงก์จะเปิดในแท็บใหม่ ถ้าเว้นว่าง ภาพจะกดไม่ได้'}
           </p>
           {linkError && <p id="website-image-link-error" className="inline-error" role="alert">{linkError}</p>}
-          {!item.id && <p className="muted">เพิ่มท้ายรายการ</p>}
           <WebsiteImageSwitch name="active" defaultChecked={fields.active} label="เปิดการแสดง" />
         </fieldset>
       </form>

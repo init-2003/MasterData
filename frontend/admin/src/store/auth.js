@@ -1,4 +1,5 @@
 import { loginMessage, request } from '../services/api.js';
+import { readActivePage } from '../routes/website-image-menus.js';
 import { dialog } from '../utils/dialog.js';
 
 export function createAuth() {
@@ -21,8 +22,8 @@ export function createAuth() {
     get showCatalog() { return !this.booting && this.user !== null; },
     get passwordHidden() { return !this.passwordVisible; },
     get passwordType() { return this.passwordVisible ? 'text' : 'password'; },
-    get passwordLabel() { return this.passwordVisible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'; },
-    get loginLabel() { return this.loginBusy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'; },
+    get passwordLabel() { return this.passwordVisible ? 'Hide password' : 'Show password'; },
+    get loginLabel() { return this.loginBusy ? 'Logging in…' : 'Log in'; },
     async restoreSession() {
       this.applySession(await request('session'));
     },
@@ -43,13 +44,18 @@ export function createAuth() {
       if (this.loginBusy) return;
       this.loginBusy = true;
       this.loginError = '';
+      this.dismissToast?.();
+      // A successful sign-in keeps the loading screen up this long, so it does not just flash.
+      const shown = new Promise((resolve) => setTimeout(resolve, 900));
       try {
         if (!this.csrf) await this.restoreSession();
         if (!this.user) {
-          this.applySession(await request('login', {
+          const session = await request('login', {
             body: { username: this.username, password: this.password },
             csrf: this.csrf,
-          }));
+          });
+          await shown;
+          this.applySession(session);
         }
         try {
           if (this.rememberUsername) localStorage.setItem(rememberKey, this.username.trim());
@@ -59,9 +65,13 @@ export function createAuth() {
         this.passwordVisible = false;
         this.restoreSidebarPreference();
         this.showToast?.('เข้าสู่ระบบแล้ว');
-        this.loadTypes();
-        this.loadUnits();
-        this.loadProducts(1);
+        if (this.ensureCatalog) {
+          if (readActivePage(this.user.username) === 'products') this.ensureCatalog();
+        } else {
+          this.loadTypes();
+          this.loadUnits();
+          this.loadProducts(1);
+        }
         this.$nextTick(() => {
           if (this.isCompact && this.sidebarOpen) this.$refs.sidebarClose?.focus();
           else (document.getElementById('catalog-heading') ?? document.getElementById('website-images-heading'))?.focus();
@@ -72,6 +82,8 @@ export function createAuth() {
         this.showToast?.(this.loginError, 'error', { announce: false });
       } finally {
         this.loginBusy = false;
+        // The loading screen made the form inert, which dropped focus. Put it back after a failure.
+        if (this.loginError) this.$nextTick(() => document.getElementById('password')?.focus());
       }
     },
 

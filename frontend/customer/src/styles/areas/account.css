@@ -1,0 +1,78 @@
+/* Account pages: the menu beside the page, a card like the others with the top edge from teal to lime. */
+.account-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2.5rem; align-items: start; padding-top: .75rem; }
+.account-content { min-width: 0; }
+.account-content .account-page { max-width: none; margin: 0; padding-top: 0; }
+.account-menu ul { margin: 0; padding: .25rem 0; list-style: none; border: 1px solid transparent; border-top-width: 3px; border-radius: var(--ui-radius);
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(180deg, transparent .25rem, var(--color-hairline) 4.5rem) border-box, linear-gradient(90deg, #1fcfbb, #93d633) border-box;
+  box-shadow: 0 3px 12px rgb(18 17 17 / .08); }
+.account-menu li { margin-inline: 1rem; border-bottom: 1px dashed var(--color-hairline); }
+.account-menu li:last-child { border-bottom: 0; }
+.account-menu a, .account-menu-signout { display: flex; width: 100%; align-items: center; gap: .5rem; min-height: 3rem; padding: .75rem 0; text-align: left; color: #4b5563; }
+.account-menu a:hover { opacity: var(--hover-dim); }
+.account-menu a[aria-current='page'] { justify-content: space-between; font-weight: 800; color: var(--color-ink); }
+.account-menu a[aria-current='page']::after { content: ''; flex: none; width: .6rem; height: .6rem; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.account-menu .account-menu-signout { color: #b3261e; font-weight: 600; }
+.account-menu-signout:hover { opacity: var(--hover-dim); }
+.account-menu-signout svg { width: 1rem; height: 1rem; }
+.account-menu :focus-visible { outline-offset: -2px; }
+.account-menu-toggle { display: none; }
+/* The cards are framed like the panel of similar products, with plain corners: a top edge running from
+   teal to lime, a soft fade down the sides and a soft shadow. */
+.profile-card, .info-card { border: 1px solid transparent; border-top-width: 3px; border-radius: var(--ui-radius); background: linear-gradient(#fff, #fff) padding-box, linear-gradient(180deg, transparent .25rem, var(--color-hairline) 4.5rem) border-box, linear-gradient(90deg, #1fcfbb, #93d633) border-box; box-shadow: 0 3px 12px rgb(18 17 17 / .08); }
+.profile-card { display: flex; align-items: center; gap: 1rem; min-width: 0; padding: 1.25rem; }
+.profile-card > div { min-width: 0; }
+.profile-avatar { flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--color-subtle); color: #4b5563; }
+.profile-avatar svg { width: 2rem; height: 2rem; stroke-width: 1.5; }
+.profile-name { font-size: var(--text-lg); font-weight: 800; overflow-wrap: anywhere; }
+.profile-code { font-size: var(--text-sm); color: #4b5563; }
+.info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.info-card { overflow: hidden; min-width: 0; }
+/* The title is large and pink, with a small arrow after it, as on the panel. */
+.info-card h3 { display: flex; align-items: center; gap: .5rem; padding: 1.125rem 1.25rem .25rem; font-size: var(--text-lg); font-weight: 800; color: var(--color-ink); }
+/* The title on the left, and on the right a small dark button that opens the whole thing. */
+.account-card > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding-right: 1.25rem; border-bottom: 1px solid var(--color-hairline); }
+.account-card > header h3 { padding-right: 0; }
+/* Where the title and the button do not fit in one line, the button goes under the title, in line with it, with room above the divider. */
+.account-card > header { padding-bottom: .75rem; }
+.account-card > header > .card-button { margin-left: 1.25rem; }
+@media (min-width: 761px) {
+  .account-card > header { padding-bottom: 0; }
+  .account-card > header > .card-button { margin-left: 0; }
+}
+.card-button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.25rem; padding: .3rem .9rem; border-radius: var(--control-radius); background: var(--color-dark); color: #fff; font-size: var(--text-sm); font-weight: 700; }
+.card-button:hover { opacity: var(--hover-dim); }
+.card-button svg { width: .9rem; height: .9rem; }
+.account-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 2.5rem; padding: 1rem 1.25rem; }
+.account-rows h4 { padding-block: .35rem; font-size: var(--text-sm); font-weight: 600; color: #6b7280; }
+.account-card .account-rows dl { padding: 0; }
+.account-card .order-table-wrap { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.info-card h3::after { content: ''; flex: none; width: .7rem; height: .7rem; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.info-card dl { margin: 0; padding: .375rem 1.25rem .5rem; }
+.info-card dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding-block: .65rem; border-bottom: 1px solid var(--color-hairline); font-size: var(--text-base); }
+.info-card dl > div:last-child { border-bottom: 0; }
+.info-card dt { color: #4b5563; }
+.info-card dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.address-card > div { display: grid; gap: .35rem; justify-items: start; padding: .75rem 1.25rem 1.25rem; overflow-wrap: anywhere; color: #374151; }
+.address-name { font-weight: 700; color: var(--color-ink); }
+.text-button { min-height: 2.75rem; font-weight: 700; color: var(--color-action); text-decoration: underline; text-underline-offset: .2em; }
+.address-note { padding-top: .5rem; font-size: var(--text-sm); color: #4b5563; }
+html:has(.form-dialog[open]) { overflow: hidden; }
+.form-dialog { border-radius: var(--ui-radius); margin: auto; width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; border: 0; background: #fff; color: var(--color-ink); }
+.form-dialog::backdrop { background: rgb(18 17 17 / .55); }
+.form-dialog form { display: grid; gap: 1rem; padding: 1.25rem 1.5rem 1.5rem; }
+.form-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.form-dialog header h3 { font-size: var(--text-lg); font-weight: 800; }
+.form-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }
+.field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: end; }
+
+@media (max-width: 900px) {
+  .account-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .account-menu-toggle { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3rem; border-radius: var(--control-radius); padding: .5rem 1rem; background: var(--color-dark); color: #fff; font-weight: 700; text-align: left; }
+  .account-menu-toggle svg { flex: none; width: 1.25rem; height: 1.25rem; }
+  .account-menu { display: none; margin-top: -1rem; }
+  .account-menu.is-open { display: block; }
+}
+
+@media (max-width: 640px) {
+  .info-grid, .field-pair, .account-columns { grid-template-columns: minmax(0, 1fr); }
+}

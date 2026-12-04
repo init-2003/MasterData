@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { AppRoutes } from './routes/AppRoutes.jsx';
 import { Toast } from './components/Toast.jsx';
+import { ImageViewerHost } from './components/ImageViewer.jsx';
 import { createAppStore } from './store/store.js';
 
 export function App() {
@@ -10,6 +11,7 @@ export function App() {
   useEffect(() => { app.init(); return () => app.destroy(); }, [app]);
   return <>
     <AppRoutes app={app} />
+    {app.user && <ImageViewerHost />}
     <Toast
       message={app.imageToast}
       type={app.imageToastType}

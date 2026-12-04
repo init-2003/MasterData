@@ -65,7 +65,7 @@ it('applies the saved choice before the app loads, from a script file the securi
 it('shows the three theme choices with the saved one selected', () => {
   vi.stubGlobal('localStorage', memoryStorage([['sptc.theme', 'dark']]));
   const markup = renderToStaticMarkup(<ThemeMenu />);
-  expect(markup).toContain('aria-label="ธีมหน้าจอ: มืด"');
-  for (const label of ['สว่าง', 'มืด', 'ตามเครื่อง']) expect(markup).toContain(label);
+  expect(markup).toContain('aria-label="Theme: Dark"');
+  for (const label of ['Light', 'Dark', 'System']) expect(markup).toContain(`<span>${label}</span>`);
   expect(markup.match(/aria-pressed="true"/g)).toHaveLength(1);
 });

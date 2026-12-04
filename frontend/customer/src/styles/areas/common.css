@@ -1,0 +1,24 @@
+.catalog-total { color: #4b5563; font-weight: 600; }
+.search-box { position: relative; display: flex; align-items: center; }
+.search-box input { width: 100%; min-height: 2.75rem; padding: .5rem 2.75rem .5rem .25rem; border: 0; background: #fff; color: var(--color-ink); }
+.search-box input:focus { outline: none; }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.search-clear { position: absolute; right: .35rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--control-radius); color: #4b5563; }
+
+.store-loading { display: grid; place-items: center; min-height: 12rem; }
+.store-alert { padding: 1rem; border-radius: var(--ui-radius); background: #fff0ee; color: #9b241b; }
+.store-alert button { margin-left: .5rem; text-decoration: underline; font-weight: 700; }
+.store-empty { padding: 2.5rem 1rem; border-radius: var(--ui-radius); background: var(--color-tint); text-align: center; font-weight: 600; color: var(--color-dark); }
+
+/* Sits right under the header, closer to what follows than other sections are. */
+.breadcrumb { margin-bottom: -1.5rem; }
+.breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; font-size: var(--text-base); }
+.breadcrumb li { display: flex; min-width: 0; align-items: center; }
+/* Steps are told apart by a small arrow. Links are dark gray, and the step the customer is on is the darkest and bold. */
+.breadcrumb a { padding-block: .45rem; color: #374151; overflow-wrap: anywhere; }
+.breadcrumb a:hover { color: var(--color-ink); }
+.breadcrumb-separator { flex: none; width: 1rem; height: 1rem; margin-inline: .5rem; color: #6b7280; }
+.breadcrumb-current { padding-block: .45rem; font-weight: 700; color: var(--color-ink); overflow-wrap: anywhere; }
+
+.store-empty a, .store-alert a { margin-left: .5rem; text-decoration: underline; font-weight: 700; }
+.icon-button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: var(--control-radius); background: #fff; color: var(--color-ink); }

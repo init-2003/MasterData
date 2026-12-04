@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Models;
+namespace App\Models;
 
 use PDO;
 use Throwable;
@@ -152,6 +152,15 @@ class WebsiteImageRepository
         $query->execute($candidates);
 
         return $query->fetchColumn() !== false;
+    }
+
+    /** @return list<string> Image_Url of every row, hidden rows included. */
+    public function imageValues(): array
+    {
+        $query = $this->db->prepare("SELECT Image_Url FROM {$this->table}");
+        $query->execute();
+
+        return array_values(array_map(static fn (mixed $value): string => (string) $value, $query->fetchAll(PDO::FETCH_COLUMN)));
     }
 
     /** @return list<WebsiteImageItem> */

@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Image as ImageIcon, Link2, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { DetailDrawer } from '../DetailDrawer.jsx';
+import { ImageOpener } from '../ImageOpener.jsx';
+import { LoadingImage } from '../LoadingImage.jsx';
+import { imageViewer } from '../../utils/image-viewer.js';
+import { CharCount } from './CharCount.jsx';
 
 async function copyText(text) {
   if (navigator.clipboard?.writeText) {
@@ -44,6 +48,19 @@ export function ProductDetail({ app }) {
   };
 
   const close = () => app.closeProduct();
+  // The pictures the two slots show right now, in the same order of choice as the frames below.
+  const viewableImages = () => app.imageSlots.flatMap((image) => {
+    if (image.deletePending) return [];
+    const urlEdit = app.editingDetail && image.mode === 'url';
+    const live = image.urlPending ? (image.urlValid ? image.normalizedUrl : '') : (image.sourceType === 'url' ? image.url : '');
+    const src = urlEdit ? live : image.preview || (!image.missing && image.url) || '';
+    return src ? [{ slot: image.slot, src, alt: `รูปสินค้าที่ ${image.slot}`, external: urlEdit || image.sourceType === 'url' }] : [];
+  });
+  const openSlot = (slot, trigger) => {
+    const images = viewableImages();
+    imageViewer.open(images, images.findIndex((item) => item.slot === slot), trigger);
+  };
+  const opener = (slot, picture) => <ImageOpener label={`ดูรูปสินค้าที่ ${slot} แบบเต็มจอ`} onOpen={(trigger) => openSlot(slot, trigger)}>{picture}</ImageOpener>;
   const imageConfig = app.productImageConfig ?? { uploadEnabled: true, allowedImageHosts: [], maxImageUrlLength: 200 };
 
   return <DetailDrawer open={app.detailOpen} headingId="detail-heading" onClose={close}
@@ -54,14 +71,14 @@ export function ProductDetail({ app }) {
           <h2 id="detail-heading" tabIndex={-1} ref={(element) => { app.$refs.detailHeading = element; }}>รายละเอียดสินค้า</h2>
         </div>
         <div className="detail-header-actions">
-          <div className="detail-mode-actions" key={app.editingDetail ? 'edit' : 'view'}>
+          <div className="detail-mode-actions" data-editing={app.editingDetail || undefined} key={app.editingDetail ? 'edit' : 'view'}>
             {app.editingDetail ? <>
               <button type="button" className="button button-muted" onClick={() => app.cancelDetailEdit()} disabled={app.savingDetail}>ยกเลิก</button>
               <button type="button" className="button button-primary" onClick={() => app.saveDetail()} disabled={app.savingDetail}>
                 {app.savingDetail ? 'กำลังบันทึก…' : 'บันทึก'}
               </button>
             </> : <button type="button" className="button button-primary" onClick={() => app.startDetailEdit()}
-              disabled={app.imagesLoading || app.imagesError || app.noteLoading || !!app.noteError || app.shortNoteLoading || !!app.shortNoteError}>
+              disabled={app.imagesLoading || app.imagesError || app.pricesLoading || !!app.pricesError || app.noteLoading || !!app.noteError || app.shortNoteLoading || !!app.shortNoteError}>
               แก้ไข
             </button>}
           </div>
@@ -97,11 +114,11 @@ export function ProductDetail({ app }) {
                   data-mode={slotMode} role="group" aria-label={`วิธีเพิ่มรูปสินค้าที่ ${image.slot}`}>
                   <button type="button" aria-pressed={slotMode === 'upload'} disabled={app.imageBusy || app.savingDetail}
                     onClick={() => app.switchImageMode(image, 'upload')}>
-                    <Upload aria-hidden="true" /> อัปโหลดไฟล์
+                    <Upload aria-hidden="true" /> Upload File
                   </button>
                   <button type="button" aria-pressed={slotMode === 'url'} disabled={app.imageBusy || app.savingDetail}
                     onClick={() => app.switchImageMode(image, 'url')}>
-                    <Link2 aria-hidden="true" /> ใส่ลิงก์ภาพ
+                    <Link2 aria-hidden="true" /> Enter Image URL
                   </button>
                 </div>}
                 <div
@@ -132,28 +149,29 @@ export function ProductDetail({ app }) {
                     </div>
                     : isUrlEdit
                       ? (liveUrlPreview
-                        ? <img key={liveUrlPreview} src={liveUrlPreview} alt={`ตัวอย่างรูปสินค้าที่ ${image.slot}`}
+                        ? opener(image.slot, <LoadingImage announce key={liveUrlPreview} src={liveUrlPreview} alt={`ตัวอย่างรูปสินค้าที่ ${image.slot}`}
                           referrerPolicy="no-referrer"
                           onLoad={() => { image.urlPreviewFailed = false; }}
-                          onError={() => { image.urlPreviewFailed = true; }} />
+                          onError={() => { image.urlPreviewFailed = true; }} />)
                         : <div className="product-image-placeholder">
                           <span className="image-placeholder-badge"><Link2 aria-hidden="true" /></span>
-                          <strong>กรอกลิงก์ภาพเพื่อดูตัวอย่าง</strong>
-                          <span>วางลิงก์ภาพที่ขึ้นต้นด้วย http:// หรือ https://</span>
+                          <strong>Enter an image URL to preview</strong>
+                          <span>Paste an image URL starting with http:// or https://</span>
                         </div>)
                       : image.preview
-                        ? <img src={image.preview} alt={`ตัวอย่างรูปสินค้าที่ ${image.slot} ที่เลือก`} />
+                        ? opener(image.slot, <LoadingImage announce src={image.preview} alt={`ตัวอย่างรูปสินค้าที่ ${image.slot} ที่เลือก`} />)
                         : showSavedImage
-                          ? <img src={image.url} alt={`รูปสินค้าที่ ${image.slot}`}
+                          ? opener(image.slot, <LoadingImage announce key={image.thumbUrl || image.url} src={image.thumbUrl || image.url} alt={`รูปสินค้าที่ ${image.slot}`}
+                            decoding="async"
                             referrerPolicy={image.sourceType === 'url' ? 'no-referrer' : undefined}
                             onLoad={() => app.imageLoaded(image)}
-                            onError={() => app.imageFailed(image)} />
+                            onError={() => app.imageFailed(image)} />)
                           : <div className="product-image-placeholder">
                             <span className="image-placeholder-badge">
                               {app.editingDetail ? <Upload aria-hidden="true" /> : <ImageIcon aria-hidden="true" />}
                             </span>
-                            <strong>{app.editingDetail ? 'คลิกหรือลากรูปมาวาง' : 'ยังไม่มีรูปสินค้า'}</strong>
-                            {app.editingDetail && <span>JPEG, PNG, WebP, AVIF · ไม่เกิน 12 MB</span>}
+                            <strong>{app.editingDetail ? 'Click or drag an image here' : 'ยังไม่มีรูปสินค้า'}</strong>
+                            {app.editingDetail && <span>JPEG, PNG, WebP, AVIF · Up to 12 MB</span>}
                           </div>}
                 </div>
                 {showCurrentUrl && <div className="website-image-current-url product-image-current-url">
@@ -163,26 +181,29 @@ export function ProductDetail({ app }) {
                       onClick={() => copySlotUrl(image.slot, image.imageUrl)}
                       aria-label={`คัดลอกลิงก์รูปสินค้าที่ ${image.slot}`}>
                       {copiedSlot === image.slot ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                      <span>{copiedSlot === image.slot ? 'คัดลอกแล้ว' : 'คัดลอก'}</span>
+                      <span>{copiedSlot === image.slot ? 'Copied' : 'Copy'}</span>
                     </button>
                   </div>
                   <code>{image.imageUrl}</code>
                 </div>}
                 {app.editingDetail && slotMode === 'upload' && <div className="detail-edit-reveal">
+                  <label className="website-image-file product-image-url-field">Image file
+                    <span className="website-image-file-control">
+                      <input id={image.inputId} type="file" accept="image/jpeg,image/png,image/webp,image/avif,.avif"
+                        aria-label={`เลือกรูปสินค้าที่ ${image.slot}`}
+                        onChange={(event) => app.selectImage(event, image)} disabled={app.imageBusy || app.savingDetail} />
+                      <span className="website-image-file-button" aria-hidden="true">Choose File</span>
+                      <span className="website-image-file-name" aria-hidden="true">{image.fileName || 'No file chosen'}</span>
+                    </span>
+                  </label>
                   <div className="image-actions">
-                    <label className={`image-select${app.imageBusy ? ' is-disabled' : ''}`} htmlFor={image.inputId}>
-                      <Upload aria-hidden="true" /> {image.pending || image.path || !image.missing ? 'เปลี่ยนรูป' : 'เพิ่มรูป'}
-                    </label>
-                    <input id={image.inputId} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/avif,.avif"
-                      aria-label={`${image.pending || image.path || !image.missing ? 'เปลี่ยนรูป' : 'เลือกรูป'}สินค้าที่ ${image.slot}`}
-                      onChange={(event) => app.selectImage(event, image)} disabled={app.imageBusy || app.savingDetail} />
                     {image.deletePending
                       ? <button className="button button-muted" type="button" onClick={() => { image.deletePending = false; image.expectedDeletePath = undefined; image.error = ''; app.persistDetailEdit(); }} disabled={app.savingDetail}>
                         <RotateCcw aria-hidden="true" /> ยกเลิกการลบ
                       </button>
                       : (image.pending || image.path || !image.missing) && <button className="button button-danger" type="button"
                         onClick={() => app.stageImageDelete(image)} disabled={app.imageBusy || app.savingDetail}
-                        aria-label={`ลบรูปที่ ${image.slot}`}>
+                        aria-label={image.pending && !image.path ? `ยกเลิกไฟล์ที่เลือกของรูปที่ ${image.slot}` : `ลบรูปที่ ${image.slot}`}>
                         <Trash2 aria-hidden="true" /> {image.pending && !image.path ? 'ยกเลิก' : 'ลบรูป'}
                       </button>}
                   </div>
@@ -191,8 +212,8 @@ export function ProductDetail({ app }) {
                   </p>}
                 </div>}
                 {app.editingDetail && slotMode === 'url' && <div className="detail-edit-reveal">
-                  <label className="product-image-url-field">ลิงก์ภาพ
-                    <input type="url" inputMode="url" placeholder="https://cdn.example.com/images/product.jpg"
+                  <label className="product-image-url-field">Image URL
+                    <input type="url" inputMode="url" placeholder="Paste link here"
                       value={image.urlInput ?? ''}
                       disabled={app.imageBusy || app.savingDetail}
                       aria-label={`ลิงก์รูปสินค้าที่ ${image.slot}`}
@@ -243,38 +264,75 @@ export function ProductDetail({ app }) {
         </section>
         <section className="price-section" aria-labelledby="price-heading">
           <h3 id="price-heading" className="detail-section-title">ราคาขาย</h3>
-          {app.editingDetail ? <div className="price-editor detail-edit-reveal">
-            <label className="sr-only" htmlFor="detail-price">ราคาขาย (บาท)</label>
-            <input id="detail-price" type="text" inputMode="decimal" autoComplete="off" maxLength={16}
-              disabled={app.savingDetail} value={app.priceInput}
-              onChange={(event) => { app.priceInput = event.target.value; app.persistDetailEdit(); }}
-              aria-describedby="price-help price-error" />
-            <p id="price-help" className="muted">กรอกราคาเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง</p>
-            <p id="price-error" className="inline-error" role="alert" hidden={!app.priceError}>{app.priceError}</p>
-          </div> : <div className="detail-price detail-view-reveal">{app.price(app.selectedProduct.price)}</div>}
+          {app.pricesLoading ? <p role="status">กำลังโหลดราคาขาย…</p>
+            : app.priceMultiLevel ? (
+              app.editingDetail ? <div className="price-levels-editor detail-edit-reveal">
+                <div className="price-levels-grid">
+                  {app.priceLevels.map((entry) => {
+                    const isBase = entry.level === 1;
+                    const inputId = isBase ? 'detail-price' : `detail-price-${entry.level}`;
+                    const errorId = isBase ? 'price-error' : `price-error-${entry.level}`;
+                    const value = isBase ? app.priceInput : (app.levelPriceInputs[entry.level] ?? '');
+                    const fieldError = isBase ? app.priceError : (app.levelPriceErrors[entry.level] ?? '');
+                    return <div className="price-level-field" key={entry.level}>
+                      <label htmlFor={inputId}>{app.priceLevelLabel(entry.level, entry.label)}</label>
+                      <input id={inputId} type="text" inputMode="decimal" autoComplete="off" maxLength={16}
+                        placeholder={isBase ? undefined : 'ยังไม่ตั้งราคา'}
+                        disabled={app.savingDetail} value={value}
+                        onChange={(event) => {
+                          if (isBase) app.priceInput = event.target.value;
+                          else app.levelPriceInputs[entry.level] = event.target.value;
+                          app.persistDetailEdit();
+                        }}
+                        aria-describedby={`price-help ${errorId}`} />
+                      <p id={errorId} className="inline-error" role="alert" hidden={!fieldError}>{fieldError}</p>
+                    </div>;
+                  })}
+                </div>
+                <p id="price-help" className="muted">กรอกราคาเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง (ระดับ 2–4 เว้นว่างได้หากไม่ตั้งราคา)</p>
+              </div> : <dl className="detail-list price-levels-list detail-view-reveal">
+                {app.priceLevels.map((entry) => <div key={entry.level}>
+                  <dt>{app.priceLevelLabel(entry.level, entry.label)}</dt>
+                  <dd className="detail-price-value">{app.price(entry.price)}</dd>
+                </div>)}
+              </dl>
+            ) : (
+              app.editingDetail ? <div className="price-editor detail-edit-reveal">
+                <label className="sr-only" htmlFor="detail-price">ราคาขาย (บาท)</label>
+                <input id="detail-price" type="text" inputMode="decimal" autoComplete="off" maxLength={16}
+                  disabled={app.savingDetail} value={app.priceInput}
+                  onChange={(event) => { app.priceInput = event.target.value; app.persistDetailEdit(); }}
+                  aria-describedby="price-help price-error" />
+                <p id="price-help" className="muted">กรอกราคาเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง</p>
+                <p id="price-error" className="inline-error" role="alert" hidden={!app.priceError}>{app.priceError}</p>
+              </div> : <div className="detail-price detail-view-reveal">{app.price(app.selectedProduct.price)}</div>
+            )}
+          {app.pricesError && <p className="inline-error" role="alert">
+            {app.pricesError} {!app.editingDetail && <button type="button" onClick={() => app.loadPrices()}>ลองอีกครั้ง</button>}
+          </p>}
         </section>
         <section className="note-section" aria-labelledby="note-heading">
-          <h3 id="note-heading">คำอธิบายสินค้า</h3>
-          {app.noteLoading ? <p role="status">กำลังโหลดคำอธิบาย…</p>
+          <h3 id="note-heading">รายละเอียดสินค้า</h3>
+          {app.noteLoading ? <p role="status">กำลังโหลดรายละเอียดสินค้า…</p>
             : app.editingDetail ? <div className="detail-edit-reveal">
-              <label className="sr-only" htmlFor="product-note">คำอธิบายสินค้า</label>
+              <label className="sr-only" htmlFor="product-note">รายละเอียดสินค้า</label>
               <textarea id="product-note" maxLength={4000} rows={4} disabled={app.savingDetail} value={app.noteInput}
                 onChange={(event) => { app.noteInput = event.target.value; app.persistDetailEdit(); }} />
-              <p className="muted">ไม่เกิน 4,000 ตัวอักษร</p>
-            </div> : <p className="note-text detail-view-reveal">{app.note || 'ยังไม่มีคำอธิบายสินค้า'}</p>}
+              <CharCount length={app.noteInput.length} limit={4000} />
+            </div> : <p className="note-text detail-view-reveal">{app.note || 'ยังไม่มีรายละเอียดสินค้า'}</p>}
           {app.noteError && <p className="inline-error" role="alert">
             {app.noteError} {!app.editingDetail && <button type="button" onClick={() => app.loadNote()}>ลองอีกครั้ง</button>}
           </p>}
         </section>
         <section className="note-section" aria-labelledby="short-note-heading">
-          <h3 id="short-note-heading">คำอธิบายโดยย่อ</h3>
-          {app.shortNoteLoading ? <p role="status">กำลังโหลดคำอธิบายโดยย่อ…</p>
+          <h3 id="short-note-heading">สรุปรายละเอียดสินค้า</h3>
+          {app.shortNoteLoading ? <p role="status">กำลังโหลดสรุปรายละเอียดสินค้า…</p>
             : app.editingDetail ? <div className="detail-edit-reveal">
-              <label className="sr-only" htmlFor="product-short-note">คำอธิบายโดยย่อ</label>
-              <textarea id="product-short-note" maxLength={255} rows={3} disabled={app.savingDetail} value={app.shortNoteInput}
+              <label className="sr-only" htmlFor="product-short-note">สรุปรายละเอียดสินค้า</label>
+              <textarea id="product-short-note" maxLength={app.shortNoteLimit} rows={3} disabled={app.savingDetail} value={app.shortNoteInput}
                 onChange={(event) => { app.shortNoteInput = event.target.value; app.persistDetailEdit(); }} />
-              <p className="muted">ไม่เกิน 255 ตัวอักษร</p>
-            </div> : <p className="note-text detail-view-reveal">{app.shortNote || 'ยังไม่มีคำอธิบายโดยย่อ'}</p>}
+              <CharCount length={app.shortNoteInput.length} limit={app.shortNoteLimit} />
+            </div> : <p className="note-text detail-view-reveal">{app.shortNote || 'ยังไม่มีสรุปรายละเอียดสินค้า'}</p>}
           {app.shortNoteError && <p className="inline-error" role="alert">
             {app.shortNoteError} {!app.editingDetail && <button type="button" onClick={() => app.loadShortNote()}>ลองอีกครั้ง</button>}
           </p>}

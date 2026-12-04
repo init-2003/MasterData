@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Core\Database;
+use App\Core\Config;
+use App\Core\Database;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -34,6 +34,21 @@ foreach (['Web_Promo_WelCome' => 'Link_Url', 'Web_Promo_Sale' => 'Link_Url', 'We
         $db->exec("ALTER TABLE {$websiteTable} ADD COLUMN {$linkColumn} TEXT");
     }
 }
+// Demo databases created earlier gain the customer sign-in and contact columns.
+$customerColumnsQuery = $db->query('PRAGMA table_info(Customer)');
+if ($customerColumnsQuery === false) throw new RuntimeException('Unable to inspect demo customers');
+$customerColumns = $customerColumnsQuery->fetchAll(PDO::FETCH_COLUMN, 1);
+foreach (['Customer_Contact', 'Customer_Tel', 'Customer_Address', 'Customer_Zip', 'Customer_Email', 'Customer_Fax', 'Customer_Tax', 'Customer_Branch', 'Cus_User', 'Cus_SPass'] as $column) {
+    if (!in_array($column, $customerColumns, true)) $db->exec("ALTER TABLE Customer ADD COLUMN {$column} TEXT");
+}
+// Demo databases created earlier gain the prices of the other levels (price is level 1).
+$productColumnsQuery = $db->query('PRAGMA table_info(products)');
+if ($productColumnsQuery === false) throw new RuntimeException('Unable to inspect demo products');
+$productColumns = $productColumnsQuery->fetchAll(PDO::FETCH_COLUMN, 1);
+foreach (['price2', 'price3', 'price4'] as $column) {
+    if (!in_array($column, $productColumns, true)) $db->exec("ALTER TABLE products ADD COLUMN {$column} TEXT");
+}
+$db->exec("INSERT OR IGNORE INTO PBM_CTRL (Branch_ID, PB_RUN_CD, PB_RUN_NO) VALUES ('001', 'ORD', 1)");
 $products = [
     ['กระเบื้องพอร์ซเลน ลายหิน 60 × 60 ซม.', 'กระเบื้อง', 'กล่อง', '329.00'],
     ['กาวซีเมนต์ปูกระเบื้อง 20 กก.', 'วัสดุก่อสร้าง', 'ถุง', '245.00'],
@@ -77,5 +92,9 @@ foreach ([
 ] as $customer) {
     $customerQuery->execute($customer);
 }
+// Sample customers sign in with their code. No password is stored here: set one with create-demo-customer.php.
+$db->exec("UPDATE Customer SET Cus_User = Customer_Id WHERE Cus_User IS NULL");
+// Wholesale prices for the first six sample products only; the rest have none at those levels, as most products do.
+$db->exec("UPDATE products SET price2 = printf('%.2f', CAST(price AS REAL) * 0.90), price3 = printf('%.2f', CAST(price AS REAL) * 0.85), price4 = printf('%.2f', CAST(price AS REAL) * 0.80) WHERE price2 IS NULL AND code <= 'SP-0006'");
 $db->commit();
 fwrite(STDOUT, "Sample catalog prepared. Create a demo user with backend/bin/create-demo-user.php.\n");

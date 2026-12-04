@@ -1,0 +1,92 @@
+/* The shop's animations. They are short, never delay a press, and move things with opacity,
+   `translate` and `scale`, so they do not disturb elements already placed with `transform`.
+   An entrance keeps no end state, so nothing is left moved once it has played. */
+:root {
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 300ms;
+  --motion-slide: 450ms;
+}
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes slide-from-right { from { translate: 100% 0; } }
+@keyframes slide-from-left { from { translate: -100% 0; } }
+@keyframes slide-to-left { to { translate: -100% 0; } }
+@keyframes slide-to-right { to { translate: 100% 0; } }
+@keyframes rise-in { from { opacity: 0; translate: 0 .625rem; } }
+@keyframes drop-in { from { opacity: 0; translate: 0 -.5rem; } }
+@keyframes pop-in { from { opacity: 0; scale: .95; } }
+/* The dialog that hangs from the top edge slides down into place. */
+@keyframes drop-down { from { opacity: 0; translate: 0 -2rem; } }
+.added-dialog[open], .confirm-dialog[open] { animation: drop-down var(--motion-base) ease-out; }
+@keyframes badge-bump { 40% { scale: 1.35; } }
+@keyframes flash { from { opacity: .25; } }
+@keyframes toast-in { from { opacity: 0; translate: 1.5rem 0; } }
+@keyframes toast-out { to { opacity: 0; translate: 1.5rem 0; } }
+@keyframes line-out {
+  from { max-height: 24rem; }
+  to { max-height: 0; min-height: 0; padding-block: 0; border-width: 0; opacity: 0; translate: 1.5rem 0; }
+}
+
+/* A new page. The account pages keep their menu, so only the content beside it comes in again. */
+.store-main > :not(.sr-only), .account-content > *, .login-card { animation: rise-in var(--motion-slow) ease-out; }
+
+/* Content that arrives after its page */
+.product-card, .product-view, .product-tabs, .order-card, .order-summary, .info-card, .profile-card,
+.cart-board, .store-promotions, .store-alert, .store-empty { animation: fade-in var(--motion-slow) ease-out; }
+
+/* Buttons give a little when pressed */
+.primary-button, .secondary-button, .next-button, .product-tile-cart, .quantity button, .pagination-controls button,
+.product-thumbs button, .back-to-top, .account-dropdown-signout, .account-menu-toggle,
+.product-row-bar a, .cart-footer-action, .cart-line-remove, .icon-button, .search-clear, .store-action, .category-drawer-button,
+.rail-button, .carousel-nav, .carousel-play, .welcome-popup-close, .order-card {
+  transition: scale var(--motion-fast) ease, opacity var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+:is(.primary-button, .secondary-button, .next-button, .product-tile-cart, .quantity button, .pagination-controls button,
+.product-thumbs button, .back-to-top, .account-dropdown-signout, .account-menu-toggle,
+.product-row-bar a, .cart-footer-action, .cart-line-remove, .icon-button, .search-clear,
+.rail-button, .carousel-nav, .carousel-play, .welcome-popup-close):active:not(:disabled) { scale: .96; }
+.order-card:active { scale: .99; }
+.back-to-top { animation: rise-in var(--motion-base) ease-out; }
+
+/* Menus open downwards */
+.account-dropdown-panel, .cart-dropdown-panel { animation: drop-in var(--motion-base) ease-out; }
+@media (max-width: 900px) {
+  .account-menu.is-open { animation: drop-in var(--motion-base) ease-out; }
+}
+
+.product-main-image > * { animation: fade-in var(--motion-slow) ease; }
+
+@keyframes carousel-track {
+  from { transform: translateX(var(--carousel-start)); }
+  to { transform: translateX(0); }
+}
+.carousel-track[data-direction='next'] { --carousel-start: 100%; }
+.carousel-track[data-direction='prev'] { --carousel-start: -100%; }
+.carousel-track[data-direction] { animation: carousel-track var(--motion-slide) ease-in-out both; }
+
+/* Cart: the count bumps, a changed total blinks once, and a removed line folds away. */
+.store-cart-count { animation: badge-bump var(--motion-slow) ease; }
+.flash { display: inline-block; animation: flash var(--motion-slow) ease; }
+.cart-line.is-leaving { overflow: hidden; pointer-events: none; animation: line-out var(--motion-base) ease forwards; }
+
+.store-toast { animation: toast-in var(--motion-base) ease-out; }
+.store-toast[data-leaving] { animation: toast-out var(--motion-base) ease-in forwards; }
+
+/* Boxes laid over the page */
+.form-dialog[open], .image-viewer[open], .welcome-popup[open] .welcome-popup-frame { animation: pop-in var(--motion-base) ease-out; }
+.search-backdrop { animation: fade-in var(--motion-base) ease; }
+.search-panel { animation: drop-in var(--motion-base) ease-out; }
+.category-drawer[open] { animation: slide-from-left var(--motion-base) ease-out; }
+.category-drawer[open]::backdrop, .form-dialog[open]::backdrop, .welcome-popup[open]::backdrop, .image-viewer[open]::backdrop, .confirm-dialog[open]::backdrop, .added-dialog[open]::backdrop { animation: fade-in var(--motion-base) ease; }
+.category-drawer[open].is-closing { pointer-events: none; animation: slide-to-left var(--motion-base) ease-in forwards; }
+.category-drawer[open].is-closing::backdrop { animation: fade-out var(--motion-base) ease-in forwards; }
+.image-viewer[open].is-closing, .confirm-dialog[open].is-closing, .added-dialog[open].is-closing { pointer-events: none; }
+.image-viewer[open].is-closing, .image-viewer[open].is-closing::backdrop,
+.confirm-dialog[open].is-closing, .confirm-dialog[open].is-closing::backdrop, .added-dialog[open].is-closing, .added-dialog[open].is-closing::backdrop { animation: fade-out var(--motion-base) ease-in forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .category-nav-more > button::after { display: none; }
+  *, *::before, *::after, ::backdrop { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
+}

@@ -1,0 +1,470 @@
+{
+  "common": {
+    "tryAgain": "Try again",
+    "loading": "Loading",
+    "newTab": " (opens in a new tab)",
+    "backToTop": "Back to top",
+    "demo": "Sample data mode",
+    "home": "Home",
+    "promotions": "Promotions",
+    "language": "Language"
+  },
+  "header": {
+    "announcement": "See the latest promotions and prices from SPTC.",
+    "signInNotice": "Member accounts are not open yet",
+    "cartNotice": "The cart is not open yet",
+    "searchPlaceholder": "Search here",
+    "searchLabel": "Search by product name or code",
+    "clearSearch": "Clear search",
+    "search": "Search",
+    "cart": "Cart",
+    "cartLabel_one": "Cart, 1 item",
+    "cartLabel_other": "Cart, {{count}} items",
+    "signIn": "Sign in",
+    "account": "Account"
+  },
+  "accountMenu": {
+    "orders": "Order history",
+    "address": "Delivery address",
+    "mine": "My account",
+    "customerId": "Customer ID: {{id}}",
+    "label": "My account menu",
+    "signOut": "Sign out"
+  },
+  "cartPreview": {
+    "title": "Your cart",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "toCart": "Go to cart",
+    "failed": "Could not load the cart",
+    "loading": "Loading the cart…",
+    "emptyTitle": "Your cart is empty",
+    "emptyText": "You have no items in your cart. Pick the products you want and add them to the cart.",
+    "total": "Total:"
+  },
+  "drawer": {
+    "menu": "Menu",
+    "account": "Account",
+    "open": "Open the product categories menu",
+    "shop": "Shop menu",
+    "close": "Close the product categories menu",
+    "choose": "Choose a product category"
+  },
+  "nav": {
+    "categories": "Product categories",
+    "searchCategories": "Search categories",
+    "noCategory": "No category matches your search"
+  },
+  "checkoutHeader": {
+    "ordering": "Checkout",
+    "order": "Order",
+    "continue": "Continue shopping",
+    "backToCart": "Back to cart"
+  },
+  "login": {
+    "invalidCredentials": "The username or password is not correct",
+    "rateLimited": "Too many sign-in attempts. Please wait a moment and try again",
+    "invalidInput": "Please enter your username and password correctly",
+    "failed": "Could not sign in. Please try again",
+    "needUser": "Please enter your username or customer ID",
+    "needPassword": "Please enter your password",
+    "documentTitle": "Sign in | SPTC.",
+    "hello": "Hello!",
+    "title": "Sign in",
+    "again": "Please sign in again",
+    "userLabel": "Username or customer ID",
+    "passwordLabel": "Password",
+    "hide": "Hide password",
+    "show": "Show password",
+    "remember": "Remember my username",
+    "help": "If you forgot your password, please contact the shop",
+    "band": "Products and promotions from SPTC.",
+    "busy": "Signing in…"
+  },
+  "app": {
+    "unreachable": "Cannot reach the system",
+    "catalogFailed": "Could not load the products. Please try again",
+    "headingProduct": "Product details",
+    "headingHome": "Promotions and products",
+    "headingCatalog": "Product catalog"
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb",
+    "results": "Search results for \"{{term}}\""
+  },
+  "rail": {
+    "previous": "Scroll {{label}} back",
+    "next": "Scroll {{label}} forward",
+    "choose": "Choose a set of {{label}}",
+    "set": "{{label}}, set {{n}}"
+  },
+  "home": {
+    "sale": "Sale promotions",
+    "level": "Promotions for your level"
+  },
+  "list": {
+    "unknownType": "This product category was not found",
+    "backHome": "Back to home",
+    "heading": "Products",
+    "total_one": "{{count}} item",
+    "total_other": "{{count}} items",
+    "empty": "No products match your search",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "page": "Page {{page}} of {{total}}"
+  },
+  "productPage": {
+    "failed": "Could not load the product details",
+    "notFound": "This product was not found",
+    "related": "Products in the same category"
+  },
+  "carousel": {
+    "label": "Featured slides",
+    "slide": "Slide",
+    "previous": "Previous slide",
+    "next": "Next slide",
+    "pause": "Pause the slides",
+    "play": "Play the slides",
+    "choose": "Choose a slide",
+    "slideN": "Slide {{n}}: {{title}}"
+  },
+  "welcome": {
+    "label": "Welcome banner {{position}}",
+    "close": "Close the banner",
+    "alt": "Welcome banner",
+    "position": "{{n}} of {{total}}"
+  },
+  "viewer": {
+    "close": "Close the picture",
+    "view": "View picture {{n}}",
+    "zoomOut": "Shrink the picture",
+    "zoomIn": "Enlarge the picture",
+    "hintOut": "Click to shrink",
+    "hintIn": "Click to enlarge"
+  },
+  "card": {
+    "view": "View product details",
+    "addTo": "Add {{name}} to the cart",
+    "add": "Add to cart"
+  },
+  "product": {
+    "noImage": "No product picture yet",
+    "summary": "Summary",
+    "quantity": "Quantity",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "add": "Add to cart",
+    "buyNow": "Buy now",
+    "enlarge": "View a larger picture of {{name}}",
+    "code": "Product code",
+    "details": "Product details",
+    "noDetails": "No product details yet"
+  },
+  "row": {
+    "others": "More in {{type}}",
+    "viewAllLabel": "View all in {{type}}",
+    "viewAll": "View all",
+    "brandFilter": "Choose a brand in the {{type}} row",
+    "all": "All",
+    "failed": "Could not load this category",
+    "railLabel": "{{type}} products"
+  },
+  "search": {
+    "region": "Instant search results",
+    "searching": "Searching…",
+    "products": "Products",
+    "none": "No products match your search",
+    "all": "Show all",
+    "failed": "Search failed",
+    "categories": "Product categories"
+  },
+  "titles": {
+    "cart": "Cart",
+    "checkout": "Checkout",
+    "orders": "My orders",
+    "account": "My account",
+    "address": "Delivery address details",
+    "order": "Order {{id}} | SPTC.",
+    "product": "Product details | SPTC.",
+    "home": "SPTC. Products and promotions",
+    "search": "Search results for \"{{q}}\" | SPTC."
+  },
+  "addedDialog": {
+    "label": "Added to cart",
+    "close": "Close",
+    "status": "{{name}} was added to the cart",
+    "latest": "Latest item",
+    "inCart_one": "{{count}} item in your cart",
+    "inCart_other": "{{count}} items in your cart",
+    "toCart": "Go to cart",
+    "total": "Cart total",
+    "pieces": "Items",
+    "sum": "Total",
+    "continue": "Continue shopping"
+  },
+  "miniLine": {
+    "remove": "Remove {{name}}",
+    "removeTitle": "Remove"
+  },
+  "confirmRemove": {
+    "title": "Do you want to remove this product?",
+    "cancel": "Cancel",
+    "confirm": "Remove"
+  },
+  "emptyCart": {
+    "continue": "Continue shopping"
+  },
+  "stepper": {
+    "decrease": "Decrease quantity of {{name}}",
+    "quantity": "Quantity of {{name}}",
+    "increase": "Increase quantity of {{name}}"
+  },
+  "cartPage": {
+    "price": "Price ",
+    "noPrice": "This product has no price yet. Please remove it before ordering",
+    "total": "Total ",
+    "updated": "The cart has been updated",
+    "updateFailed": "Could not update the cart. Please try again",
+    "title": "Shopping cart",
+    "loadFailed": "Could not load the cart",
+    "continue": "Continue shopping",
+    "update": "Update cart",
+    "saving": "Saving the cart…",
+    "sideLabel": "Order summary and next step",
+    "mine": "My cart",
+    "pieces_one": "{{count}} item",
+    "pieces_other": "{{count}} items",
+    "summaryPieces": "Order summary ({{pieces}})",
+    "next": "Next",
+    "summary": "Order summary",
+    "subtotal": "Total",
+    "all": "Total ({{pieces}})"
+  },
+  "checkout": {
+    "payT": "Bank transfer",
+    "payM": "Cash on delivery",
+    "recipient": "Recipient details",
+    "name": "Recipient name",
+    "tel": "Phone number",
+    "email": "Email (optional)",
+    "shipping": "Delivery address",
+    "address": "Address",
+    "zip": "Postal code (optional)",
+    "remark": "Note (optional)",
+    "missingName": "Please enter the recipient name",
+    "missingTel": "Please enter a phone number",
+    "missingAddress": "Please enter the delivery address",
+    "badEmail": "The email address is not valid",
+    "cartChanged": "The cart has changed. Please check the items and confirm again",
+    "priceChanged": "A price has changed. Please check the new prices and confirm again",
+    "unavailable": "Some items cannot be ordered. Please go back and edit the cart",
+    "invalid": "The delivery details are not valid. Please check them again",
+    "refused": "The order could not be placed. Please try again later",
+    "silent": "No answer from the system. Please check your order history before ordering again",
+    "saveFailed": "Could not save the cart. Please check the items and try again",
+    "heading": "Delivery",
+    "empty": "There are no items in your cart yet",
+    "viewCart": "View cart",
+    "intro": "Enter the details for delivering your order",
+    "payment": "Payment method",
+    "selected": "Selected items ({{pieces}})",
+    "summary": "Order summary",
+    "total": "Total",
+    "grand": "Total ({{pieces}})",
+    "blocked": "Some items cannot be ordered. Please ",
+    "backToCart": "go back and edit the cart",
+    "busy": "Sending the order…",
+    "confirm": "Place order"
+  },
+  "orderPage": {
+    "copyLabel": "Copy order number {{id}}",
+    "copied": "Copied",
+    "copy": "Copy",
+    "placed": "Your order has been placed",
+    "order": "Order {{id}}",
+    "received": "The shop has received your order. You can check the items below",
+    "number": "Order number",
+    "notFound": "This order was not found",
+    "loadFailed": "Could not load the order",
+    "continue": "Continue shopping",
+    "mine": "View my orders",
+    "print": "Print the order"
+  },
+  "orderDone": {
+    "nextT": "Please transfer the total amount and let the shop know once you have. The shop will go on after checking the payment",
+    "nextM": "The shop will contact you to confirm the delivery. You pay when you receive the goods",
+    "lines": "Items",
+    "summary": "Order summary",
+    "status": "Status",
+    "payment": "Payment method",
+    "total": "Order total",
+    "ship": "Deliver to",
+    "remark": "Note"
+  },
+  "orderProgress": {
+    "label": "Order progress",
+    "cancelled": "This order has been cancelled",
+    "ordered": "Order placed",
+    "pay": "To pay",
+    "paid": "Paid",
+    "working": "In progress",
+    "done": "Completed"
+  },
+  "orderStatus": {
+    "receipt": "Receipt issued",
+    "cancelled": "Cancelled",
+    "preparingReceipt": "Preparing receipt",
+    "doing": "Processing",
+    "pay": "Awaiting payment"
+  },
+  "payment": {
+    "M": "Cash on delivery",
+    "T": "Bank transfer"
+  },
+  "cartStore": {
+    "productUnavailable": "Some items can no longer be ordered. The latest cart has been loaded",
+    "changed": "Your cart was changed in another tab or device. The latest cart has been loaded — please try again",
+    "busy": "The cart is being saved from elsewhere. Please try again",
+    "save": "Could not save the cart. The latest cart has been loaded",
+    "loading": "The cart is loading. Please try again",
+    "noPrice": "This product has no price yet, so it cannot be ordered",
+    "limitLine": "You can add up to {{max}} of each item",
+    "limitHeld": " ({{held}} already in the cart)",
+    "limitLines": "The cart can hold up to {{max}} items",
+    "added": "{{name}} was added to the cart",
+    "fallbackName": "The product"
+  },
+  "accountOverview": {
+    "title": "Account details",
+    "contact": "Contact details",
+    "customerName": "Customer name",
+    "noName": "No customer name given",
+    "customerId": "Customer ID",
+    "contactPerson": "Contact person",
+    "tel": "Phone",
+    "email": "Email",
+    "fax": "Fax",
+    "tax": "Tax and invoicing details",
+    "taxId": "Tax ID",
+    "branch": "Branch",
+    "invoiceName": "Name for tax invoices",
+    "type": "Customer type"
+  },
+  "addressCard": {
+    "title": "Delivery address",
+    "none": "No delivery address yet",
+    "zip": "Postal code {{zip}}",
+    "edit": "Edit the delivery address",
+    "note": "To change the address, please contact the shop (you can still edit the address of an order when you place it)"
+  },
+  "addressDialog": {
+    "changed": "The details were changed elsewhere first. Please close this window, check the latest details and edit again",
+    "invalid": "The details are not valid. Please check them again",
+    "disabled": "The address cannot be edited on the website for now",
+    "failed": "Could not save. Please try again",
+    "title": "Delivery address",
+    "close": "Close",
+    "name": "Recipient / contact name",
+    "address": "Full delivery address",
+    "zip": "Postal code",
+    "optional": "(optional)",
+    "tel": "Contact phone",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "save": "Save"
+  },
+  "accountPage": {
+    "loadFailed": "Could not load the account details",
+    "manage": "Manage the address",
+    "recent": "Recent orders",
+    "showAll": "Show all",
+    "ordersFailed": "Could not load the order history",
+    "noOrders": "No orders yet",
+    "shop": "Shop now",
+    "saved": "The address has been saved"
+  },
+  "ordersPage": {
+    "tabs": "Order status",
+    "tabAll": "All",
+    "tabPay": "To pay",
+    "tabDoing": "In progress",
+    "tabDone": "Completed",
+    "tabCancelled": "Cancelled",
+    "noInTab": "No orders in this status",
+    "count_one": "{{count}} order",
+    "count_other": "{{count}} orders",
+    "show": "Show",
+    "perPage": "per page"
+  },
+  "historyOrder": {
+    "title": "Order # {{id}}",
+    "back": "Back to my orders"
+  },
+  "orderList": {
+    "number": "Order #",
+    "date": "Date",
+    "shipTo": "Ship to",
+    "total": "Total",
+    "status": "Status",
+    "action": "Action",
+    "view": "View order"
+  },
+  "orderView": {
+    "phone": "Tel. {{tel}}",
+    "date": "Order date: {{date}}",
+    "print": "Print the order",
+    "lines": "Items ordered",
+    "name": "Product",
+    "code": "Product code",
+    "price": "Price",
+    "qty": "Quantity",
+    "sum": "Total",
+    "total": "Order total",
+    "info": "Order information",
+    "ship": "Delivery address",
+    "payment": "Payment method",
+    "remark": "Note"
+  },
+  "orderDocument": {
+    "tax": "Tax ID {{id}}",
+    "branch": " Branch {{branch}}",
+    "phone": "Tel. {{tel}}",
+    "title": "Purchase order",
+    "number": "No.",
+    "date": "Date",
+    "status": "Status",
+    "payment": "Payment",
+    "buyer": "Buyer",
+    "customerId": "Customer ID {{id}}",
+    "place": "Delivery to",
+    "seq": "No.",
+    "code": "Code",
+    "item": "Item",
+    "qty": "Qty",
+    "unit": "Unit",
+    "unitPrice": "Unit price",
+    "amount": "Amount",
+    "total": "Total",
+    "remark": "Note:",
+    "signBuyer": "Ordered by",
+    "signReceiver": "Received by",
+    "dateLine": "Date ........../........../..........",
+    "footer": "This document is issued by the online ordering system. It is not a receipt or a tax invoice"
+  },
+  "accountLayout": {
+    "menuOf": "Account menu: {{name}}",
+    "label": "Customer account menu"
+  },
+  "footer": {
+    "label": "Page footer",
+    "about": "Products and promotions from SPTC. See prices, order online and follow your orders in one place",
+    "account": "Your account",
+    "shop": "About the shop",
+    "taxId": "Tax ID {{id}}",
+    "phone": "Tel. {{tel}}",
+    "contact": "Contact us",
+    "follow": "Follow us",
+    "rights": "All rights reserved",
+    "notice": "Prices and promotions are subject to change"
+  }
+}

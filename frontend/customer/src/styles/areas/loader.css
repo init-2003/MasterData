@@ -1,0 +1,17 @@
+/* The loading picture: an arc that settles into a smile, on a tile like frosted glass with
+   two large corners and two small ones. */
+.loader { display: inline-grid; place-items: center; }
+.loader-tile { display: grid; place-items: center; width: 7.5rem; height: 7.5rem; border-radius: 2.25rem var(--ui-radius); background: rgb(240 250 252 / .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgb(15 60 70 / .14), inset 0 0 0 1px rgb(255 255 255 / .6); }
+.loader-face { width: 4.5rem; height: 4.5rem; overflow: visible; }
+.loader-arc { fill: none; stroke-width: 11; stroke-linecap: round; }
+.loader-eye { transform-box: fill-box; transform-origin: center; }
+
+.loader.is-small .loader-tile { width: auto; height: auto; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.loader.is-small .loader-face { width: 2.75rem; height: 2.75rem; }
+
+.search-loading { display: inline-flex; align-items: center; gap: .5rem; }
+.search-loading .loader.is-small .loader-face { width: 1.5rem; height: 1.5rem; }
+
+/* Nothing shows for the first 200ms, so a quick load does not flash. */
+.loader { animation: loader-in 250ms ease 200ms backwards; }
+@keyframes loader-in { from { opacity: 0; scale: .9; } }

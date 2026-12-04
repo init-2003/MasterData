@@ -112,7 +112,7 @@ it('accepts an empty or web click link and keeps it in the editor and its draft'
     const markup = renderToStaticMarkup(<WebsiteImageEditor open draft={draft} username="operator"
       menu={{ id, title: id, levels: id === 'promotion-level' }} metadataSaved saving={false} error=""
       onSave={() => {}} onClose={() => {}} />);
-    expect(markup).toContain('ลิงก์เมื่อลูกค้ากดภาพ');
+    expect(markup).toContain('ลิงก์ (ไม่บังคับ)');
     expect(markup).toContain('value="https://example.com/sale"');
   }
 });
@@ -146,8 +146,8 @@ it('renders both upload and URL modes in WebsiteImageEditor and sets no-referrer
       onClose={() => {}}
     />
   );
-  expect(urlEditor).toContain('อัปโหลดไฟล์');
-  expect(urlEditor).toContain('ใส่ลิงก์ภาพ');
+  expect(urlEditor).toContain('Upload File');
+  expect(urlEditor).toContain('Enter Image URL');
   expect(urlEditor).toContain('name="imageUrl"');
   expect(urlEditor).toContain(`value="${longImageUrl}"`);
   expect(urlEditor).toContain('cdn.example.com');

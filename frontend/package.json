@@ -1,5 +1,5 @@
 {
-  "name": "sptc-master-data-frontend",
+  "name": "web-frontend",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,9 +10,11 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "i18next": "^27.2.10",
     "lucide-react": "^1.75.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
     "sweetalert2": "^11.26.0"
   },
   "devDependencies": {

@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
-use Sptc\MasterData\Controllers\Customer\PublicCatalogController;
-use Sptc\MasterData\Controllers\Customer\StorefrontController;
+use App\Controllers\Customer\AccountController;
+use App\Controllers\Customer\PublicCatalogController;
+use App\Controllers\Customer\ShopController;
+use App\Controllers\Customer\StorefrontController;
 
 // action => [HTTP method, controller, handler]. Controllers are created with (Config).
 return [
@@ -11,4 +13,15 @@ return [
     'catalog'         => ['GET', PublicCatalogController::class, 'catalog'],
     'catalog-filters' => ['GET', PublicCatalogController::class, 'filters'],
     'catalog-item'    => ['GET', PublicCatalogController::class, 'item'],
+    // Customer sign-in, cart and orders. Core/Api.php decides who may call them.
+    'session'         => ['GET', AccountController::class, 'sessionResponse'],
+    'login'           => ['POST', AccountController::class, 'login'],
+    'logout'          => ['POST', AccountController::class, 'logout'],
+    'account'         => ['GET', AccountController::class, 'account'],
+    'save-address'    => ['POST', AccountController::class, 'saveAddress'],
+    'cart'            => ['GET', ShopController::class, 'cart'],
+    'save-cart'       => ['POST', ShopController::class, 'saveCart'],
+    'place-order'     => ['POST', ShopController::class, 'placeOrder'],
+    'orders'          => ['GET', ShopController::class, 'orders'],
+    'order'           => ['GET', ShopController::class, 'order'],
 ];

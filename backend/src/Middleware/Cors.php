@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Middleware;
+namespace App\Middleware;
 
-use Sptc\MasterData\Core\Api;
-use Sptc\MasterData\Core\Config;
+use App\Core\Api;
+use App\Core\Config;
 
 final class Cors
 {
@@ -105,15 +105,11 @@ final class Cors
         $allowed = $origin !== null && self::isAllowed($config, $scope, $origin);
 
         if ($allowed) {
+            // Both sites keep a session cookie; only listed origins reach this point.
             header('Access-Control-Allow-Origin: ' . $origin);
-            if ($scope === 'admin') {
-                header('Access-Control-Allow-Credentials: true');
-                header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token');
-                header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-            } else {
-                header('Access-Control-Allow-Headers: Accept');
-                header('Access-Control-Allow-Methods: GET, OPTIONS');
-            }
+            header('Access-Control-Allow-Credentials: true');
+            header('Access-Control-Allow-Headers: Content-Type, Accept, X-CSRF-Token');
+            header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
             header('Access-Control-Max-Age: 600');
         }
 
@@ -129,7 +125,7 @@ final class Cors
             Api::fail(403, 'origin_not_allowed');
         }
 
-        if ($scope === 'admin' && $method === 'POST' && !$hasOrigin && self::configuredOrigins($config, 'admin') !== []) {
+        if ($method === 'POST' && !$hasOrigin && self::configuredOrigins($config, $scope) !== []) {
             Api::fail(403, 'origin_not_allowed');
         }
     }

@@ -27,15 +27,17 @@ export function createAppModel() {
     async init() {
       onNavigationResize = ({ matches }) => { this.isCompact = matches; this.sidebarOpen = savedSidebar(matches); };
       compactNavigation?.addEventListener('change', onNavigationResize);
+      let onProducts = false;
       try {
         await this.restoreSession();
-        if (this.user) { this.loadTypes(); this.loadUnits(); await this.loadProducts(1); }
+        onProducts = Boolean(this.user && readActivePage(this.user.username) === 'products');
+        if (onProducts) this.ensureCatalog();
       } catch (error) {
         this.loginError = loginMessage(error);
       } finally {
         this.booting = false;
       }
-      if (this.user && readActivePage(this.user.username) === 'products') this.restoreProduct();
+      if (onProducts) this.restoreProduct();
       if (this.user && this.isCompact && this.sidebarOpen) this.$nextTick(() => { if (!this.detailOpen) this.$refs.sidebarClose?.focus(); });
     },
 
@@ -78,6 +80,7 @@ export function createAppModel() {
         await this.closeProduct();
         if (this.detailOpen) return;
       }
+      this.ensureCatalog();
       this.$nextTick(() => document.getElementById('catalog-heading')?.focus());
     },
 

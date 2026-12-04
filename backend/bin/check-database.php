@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Core\Database;
-use Sptc\MasterData\Models\ProductRepository;
-use Sptc\MasterData\Models\UserRepository;
-use Sptc\MasterData\Models\WebsiteImageRepository;
+use App\Core\Config;
+use App\Core\Database;
+use App\Models\ProductRepository;
+use App\Models\UserRepository;
+use App\Models\WebsiteImageRepository;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -36,6 +36,13 @@ try {
             fwrite(STDOUT, "Product column Trade_Image{$slot} max length: {$spec['maxLength']} ({$unit}).\n");
         }
         fwrite(STDOUT, "Product image columns verified.\n");
+        $prices = $repository->prices($sampleId);
+        if ($prices !== null) {
+            foreach (array_keys($prices) as $level) {
+                $nullable = $repository->priceColumnNullable($level) ? 'NULL' : 'NOT NULL';
+                fwrite(STDOUT, "Product price level {$level} verified (nullable: {$nullable}).\n");
+            }
+        }
     }
     $search = $catalog['items'][0]['code'] ?? '';
     if ($search !== '') {
@@ -63,6 +70,18 @@ try {
         } catch (Throwable $websiteError) {
             fwrite(STDOUT, "Website table dbo.{$tableName} check skipped ({$websiteError->getCode()}).\n");
         }
+    }
+    try {
+        $statuses = $db->query("SELECT DISTINCT LTRIM(RTRIM(Doc_Sts)) AS code, MIN(LTRIM(RTRIM(COALESCE(Doc_Sts_Name, '')))) AS name FROM dbo.Fnt_Header_online WHERE Fn_Doc_No <> 'ORDautorun' GROUP BY LTRIM(RTRIM(Doc_Sts)) ORDER BY code");
+        if ($statuses !== false) {
+            $pairs = [];
+            foreach ($statuses->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $pairs[] = ($row['code'] ?? '') . ($row['name'] !== '' ? ':' . $row['name'] : '');
+            }
+            fwrite(STDOUT, 'Order statuses in dbo.Fnt_Header_online: ' . ($pairs === [] ? '(none)' : implode(', ', $pairs)) . PHP_EOL);
+        }
+    } catch (Throwable $orderError) {
+        fwrite(STDOUT, "Order table dbo.Fnt_Header_online check skipped ({$orderError->getCode()}).\n");
     }
 } catch (Throwable $error) {
     fwrite(STDERR, 'Database check failed. ' . $error::class . ' code: ' . $error->getCode() . PHP_EOL);

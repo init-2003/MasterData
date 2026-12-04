@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Models;
+namespace App\Models;
 
 use PDO;
 

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Services;
+namespace App\Services;
 
 use InvalidArgumentException;
 use RuntimeException;
-use Sptc\MasterData\Core\Config;
+use App\Core\Config;
 
 final readonly class ProductImage
 {

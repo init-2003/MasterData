@@ -6,6 +6,15 @@
   button:focus-visible, a:focus-visible { outline: 2px solid var(--action-text); outline-offset: 4px; }
 }
 
+/* Theme logo. A chosen theme wins; without one the system setting decides, as the colours do. */
+.logo-for-dark { display: none; }
+:root[data-theme='dark'] .logo-for-light { display: none; }
+:root[data-theme='dark'] .logo-for-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .logo-for-light { display: none; }
+  :root:not([data-theme='light']) .logo-for-dark { display: block; }
+}
+
 .muted { color: var(--text-secondary); }
 .page-title { overflow-wrap: anywhere; }
 .container-xl { margin-inline: auto; }

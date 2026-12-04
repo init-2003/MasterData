@@ -1,8 +1,9 @@
 import { createCatalog } from './catalog.js';
-import { createProductContext } from './context.js';
+import { createProductContext, DEFAULT_PAGE_SIZE } from './context.js';
 import { createDetail } from './detail.js';
 import { createImages } from './images.js';
 import { createNotes } from './notes.js';
+import { forgetSessionMemory } from '../../utils/session-memory.js';
 
 // The product store is one object to the views; each part keeps one responsibility.
 export function createProduct() {
@@ -19,10 +20,12 @@ export function createProduct() {
       context.requests.images?.abort();
       context.requests.note?.abort();
       context.requests.shortNote?.abort();
+      context.requests.prices?.abort();
       imageFiles.clear();
       imageInputs.clear();
       this.detailOpen = false;
       this.sidebarOpen = false;
+      this.catalogLoaded = false;
       this.items = [];
       this.search = '';
       this.searchInput = '';
@@ -36,6 +39,11 @@ export function createProduct() {
       this.total = 0;
       this.totalPages = 1;
       this.catalogError = '';
+      this.sortValue = '';
+      this.pageSize = DEFAULT_PAGE_SIZE;
+      // Signing out or an expired session forgets everything this tab remembered, so the next
+      // sign-in starts like the first one. Views that read storage when they appear reset on their own.
+      forgetSessionMemory(context.draftToken);
     },
   };
   // Copy descriptors rather than values so getters stay live.

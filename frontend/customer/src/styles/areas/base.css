@@ -1,0 +1,51 @@
+:root {
+  /* How much of its strength a control keeps while the pointer is on it. */
+  --hover-dim: .72;
+  /* The header's text, dark blocks and cart count. */
+  --color-header-text: #333;
+  --color-header-dark: #333;
+  --color-count: #ffe900;
+  /* The price and add-to-cart button on a product card. */
+  --color-price: #dc0073;
+  --color-money: #cc0000; /* the amounts of money: the price of a product, and what a cart or an order comes to */
+  --color-cart-add: #009aa9;
+  /* Every corner in the shop: boxes, controls, and pictures. Circles keep their own 50%. */
+  --ui-radius: 4px;
+  --control-radius: 4px;
+  /* Pictures and the black bar above a product row. */
+  --media-radius: 4px;
+  /* The shop's text sizes. They are in rem, so they follow the browser's own text size.
+     Body text is the default, 16px. Use these and no other size. */
+  --text-xs: .75rem;    /* 12px: the cart count and the sample-data badge */
+  --text-sm: .875rem;   /* 14px: supporting text */
+  --text-base: 1rem;    /* 16px: body text, buttons, fields and menus */
+  --text-lg: 1.125rem;  /* 18px: card headings, a card's price */
+  --text-xl: 1.25rem;   /* 20px: section headings on a phone, line totals */
+  --text-2xl: 1.5rem;   /* 24px: page headings and totals */
+  --text-3xl: 2rem;     /* 32px: the product page's price and the sign-in brand */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', 'Leelawadee UI', Tahoma, sans-serif;
+  --color-ink: #111827;
+  /* The logo is a teal flame and a black one. White text needs a darker teal than the logo itself. */
+  --color-brand: #02b7af;
+  --color-dark: #121111;
+  --color-action: #0f766e;
+  --color-action-hover: #115e59;
+  --color-tint: #e6f6f4;
+  --color-canvas: #fff;
+  /* Fills for controls and boxes, which would disappear on the white page. */
+  --color-subtle: #f3f5f5;
+  --color-hairline: #e2e9e8;
+}
+
+@layer base {
+  html { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); scroll-behavior: smooth; }
+  body { min-width: 280px; }
+  button:not(:disabled) { cursor: pointer; }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-action); outline-offset: 2px; }
+}
+
+.loading-screen { min-height: 100svh; display: grid; place-content: center; background: #fff; }
+
+/* Every box a customer types in is 16px, whatever surrounds it. Smaller text there also makes
+   iPhones zoom the page in when the box is touched. */
+input, textarea, select { font-size: var(--text-base); }

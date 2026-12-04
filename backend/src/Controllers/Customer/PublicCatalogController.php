@@ -2,14 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Controllers\Customer;
+namespace App\Controllers\Customer;
 
-use Sptc\MasterData\Core\Api;
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Core\Database;
-use Sptc\MasterData\Models\ProductRepository;
-use Sptc\MasterData\Services\ProductImage;
-use Sptc\MasterData\Services\ProductImageUrl;
+use App\Core\Api;
+use App\Core\Config;
+use App\Core\Database;
+use App\Models\ProductRepository;
+use App\Services\CustomerPriceLevel;
+use App\Services\ProductImage;
+use App\Services\ProductImageUrl;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Validation;
 
@@ -43,7 +44,8 @@ final readonly class PublicCatalogController
             Api::fail(422, 'invalid_input');
         }
 
-        $repo = new ProductRepository(Database::connect($this->config), $this->config);
+        $database = Database::connect($this->config);
+        $repo = (new ProductRepository($database, $this->config))->forPriceLevel(CustomerPriceLevel::current($this->config, $database));
         $storage = new ProductImage($this->config);
         $urls = new ProductImageUrl($this->config, $storage);
         $result = $repo->publicSearch($search, $page, $type, $unit, $pageSize, $sort === 'images-first', $excludeLowPrice === '1');
@@ -52,8 +54,8 @@ final readonly class PublicCatalogController
         foreach ($result['items'] as $row) {
             $code = $row['code'] ?? '';
             $images = array_values(array_filter([
-                $this->resolvePublicImage($urls, $code, $row['image1']),
-                $this->resolvePublicImage($urls, $code, $row['image2']),
+                $urls->visitorUrl($code, $row['image1']),
+                $urls->visitorUrl($code, $row['image2']),
             ]));
             $items[] = [
                 'id' => $row['id'],
@@ -79,8 +81,11 @@ final readonly class PublicCatalogController
     public function filters(): never
     {
         $repo = new ProductRepository(Database::connect($this->config), $this->config);
+        $summary = $repo->typeSummary();
         Api::respond([
-            'types' => $repo->types(),
+            'types' => $summary['types'],
+            'typeCounts' => $summary['typeCounts'],
+            'totalProducts' => $summary['totalProducts'],
             'units' => $repo->units(),
         ]);
     }
@@ -91,7 +96,8 @@ final readonly class PublicCatalogController
         if (!is_string($id) || $id === '' || !mb_check_encoding($id, 'UTF-8') || mb_strlen($id) > 128) {
             Api::fail(422, 'invalid_input');
         }
-        $repo = new ProductRepository(Database::connect($this->config), $this->config);
+        $database = Database::connect($this->config);
+        $repo = (new ProductRepository($database, $this->config))->forPriceLevel(CustomerPriceLevel::current($this->config, $database));
         $item = $repo->publicItem($id);
         if ($item === null) {
             Api::fail(404, 'product_not_found');
@@ -99,14 +105,15 @@ final readonly class PublicCatalogController
         $storage = new ProductImage($this->config);
         $urls = new ProductImageUrl($this->config, $storage);
         $images = array_values(array_filter([
-            $this->resolvePublicImage($urls, $item['code'], $item['image1']),
-            $this->resolvePublicImage($urls, $item['code'], $item['image2']),
+            $urls->visitorUrl($item['code'], $item['image1']),
+            $urls->visitorUrl($item['code'], $item['image2']),
         ]));
 
         Api::respond([
             'id' => $item['id'],
             'code' => $item['code'],
             'name' => $item['name'],
+            'brand' => $item['brand'],
             'category' => $item['category'],
             'unit' => $item['unit'],
             'price' => $item['price'],
@@ -114,29 +121,5 @@ final readonly class PublicCatalogController
             'shortNote' => $item['shortNote'],
             'images' => $images,
         ]);
-    }
-
-    private function resolvePublicImage(ProductImageUrl $urls, string $code, ?string $stored): ?string
-    {
-        if ($code === '' || $stored === null) {
-            return null;
-        }
-        $described = $urls->describe($code, $stored);
-        if ($described['managedRelative'] !== null) {
-            $full = $urls->managedPublicUrl($described['managedRelative']);
-            if ($full !== null) {
-                return $full;
-            }
-            $parts = explode('/', $described['managedRelative'], 2);
-            if (count($parts) === 2) {
-                return '/product-images/' . rawurlencode($parts[0]) . '/' . rawurlencode($parts[1]);
-            }
-            return null;
-        }
-        if ($described['sourceType'] === 'url') {
-            return $described['previewUrl'];
-        }
-
-        return null;
     }
 }

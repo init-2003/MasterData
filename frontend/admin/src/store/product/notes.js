@@ -12,6 +12,8 @@ export function createNotes(context) {
     shortNote: null,
     shortNoteInput: '',
     shortNoteLoading: false,
+    // How many characters the summary may have. The server says, as its column has a size of its own.
+    shortNoteLimit: 255,
     shortNoteError: '',
     shortNoteSaving: false,
     editingShortNote: false,
@@ -58,9 +60,13 @@ export function createNotes(context) {
       this.shortNoteError = '';
       try {
         const data = await request('product-short-note', { query: { id: this.selectedProduct.id }, signal: controller.signal });
-        if (!controller.signal.aborted) { this.shortNote = data.note; this.shortNoteInput = data.note ?? ''; }
+        if (!controller.signal.aborted) {
+          this.shortNote = data.note;
+          this.shortNoteInput = data.note ?? '';
+          if (Number.isInteger(data.maxLength) && data.maxLength > 0) this.shortNoteLimit = data.maxLength;
+        }
       } catch {
-        if (!controller.signal.aborted) this.shortNoteError = 'โหลดคำอธิบายโดยย่อไม่ได้ กรุณาลองอีกครั้ง';
+        if (!controller.signal.aborted) this.shortNoteError = 'โหลดสรุปรายละเอียดสินค้าไม่ได้ กรุณาลองอีกครั้ง';
       } finally {
         if (context.requests.shortNote === controller) { this.shortNoteLoading = false; context.requests.shortNote = undefined; }
       }
@@ -75,7 +81,7 @@ export function createNotes(context) {
         if (!this.editingDetail) this.editingShortNote = false;
         return true;
       } catch (error) {
-        this.shortNoteError = error.status === 409 ? 'คำอธิบายโดยย่อถูกแก้ไขแล้ว กรุณาปิดและเปิดรายละเอียดใหม่ก่อนลองอีกครั้ง' : error.status === 422 ? 'คำอธิบายโดยย่อไม่ถูกต้องหรือยาวเกินขนาดที่ฐานข้อมูลรองรับ' : 'บันทึกคำอธิบายโดยย่อไม่ได้ กรุณาลองอีกครั้งหรือติดต่อผู้ดูแลระบบ';
+        this.shortNoteError = error.status === 409 ? 'สรุปรายละเอียดสินค้าถูกแก้ไขแล้ว กรุณาปิดและเปิดรายละเอียดใหม่ก่อนลองอีกครั้ง' : error.status === 422 ? 'สรุปรายละเอียดสินค้าไม่ถูกต้องหรือยาวเกินขนาดที่ฐานข้อมูลรองรับ' : 'บันทึกสรุปรายละเอียดสินค้าไม่ได้ กรุณาลองอีกครั้งหรือติดต่อผู้ดูแลระบบ';
         return false;
       } finally { this.shortNoteSaving = false; }
     },

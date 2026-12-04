@@ -1,0 +1,75 @@
+.order-summary { border-radius: var(--ui-radius); display: grid; gap: .75rem; align-content: start; padding: 1rem; background: var(--color-subtle); }
+.order-summary h3 { font-size: var(--text-lg); font-weight: 800; }
+.order-summary li { display: flex; justify-content: space-between; gap: 1rem; padding-block: .5rem; border-bottom: 1px solid var(--color-hairline); overflow-wrap: anywhere; }
+.order-summary li > span:first-child { min-width: 0; }
+.order-summary li > span:last-child { flex: none; font-weight: 700; }
+.order-summary small { display: block; color: #4b5563; }
+.order-summary > p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.order-summary > p strong { font-size: var(--text-2xl); color: var(--color-action-hover); }
+.order-summary .order-summary-note { font-size: var(--text-sm); color: #4b5563; }
+.order-summary .order-summary-note:empty { display: none; }
+
+/* Checkout: the delivery form in a soft card, with the order summary beside it. */
+.checkout-header { background: #fff; border-bottom: 4px solid var(--color-header-dark); box-shadow: 0 2px 6px rgb(0 0 0 / .15); }
+.checkout-header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .75rem; min-height: 5rem; }
+.checkout-header-title, .checkout-header-back { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; color: var(--color-header-text); }
+.checkout-header-title { justify-self: start; }
+.checkout-header-back { justify-self: end; }
+.checkout-header-back:hover { text-decoration: underline; text-underline-offset: .2em; }
+.checkout-header svg { flex: none; width: 1.25rem; height: 1.25rem; }
+.checkout-header-demo { width: max-content; margin: 0 auto .5rem; }
+
+.checkout-page { padding-top: .75rem; align-content: start; }
+.checkout { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1rem; align-items: start; }
+.checkout-card { display: grid; gap: 1rem; min-width: 0; padding: 1.25rem; border-radius: var(--ui-radius); background: linear-gradient(120deg, #f4fcf0, #eef9fd); box-shadow: 0 3px 10px rgb(18 17 17 / .1); }
+.checkout-title h2 { display: flex; align-items: center; gap: .5rem; font-size: var(--text-xl); font-weight: 800; }
+.checkout-title svg { flex: none; width: 1.5rem; height: 1.5rem; color: var(--color-action); }
+.checkout-title p { margin-top: .25rem; font-weight: 700; }
+.checkout-part { display: grid; gap: .75rem; min-width: 0; margin: 0; padding: 1rem 1.25rem 1.25rem; border: 1px solid #d5eee9; border-radius: var(--ui-radius); }
+/* The legend sits inside the frame, as a heading. */
+.checkout-part legend { float: left; width: 100%; margin-bottom: .25rem; font-size: var(--text-lg); font-weight: 800; }
+.checkout-part legend + * { clear: both; }
+/* Ways to pay: their own card under the delivery details, each a tile with its picture. */
+.checkout-main { display: grid; gap: 1rem; min-width: 0; }
+.checkout-payment { display: flex; flex-wrap: wrap; gap: .75rem; min-width: 0; margin: 0; padding: 1.25rem; border: 1px solid var(--color-hairline); border-radius: var(--ui-radius); background: #fff; }
+.checkout-payment legend { float: left; width: 100%; margin-bottom: .25rem; font-size: var(--text-xl); font-weight: 800; }
+.checkout-payment label { position: relative; display: grid; justify-items: center; align-content: center; gap: .5rem; width: 9rem; min-height: 7rem; padding: .75rem .5rem; border: 1px solid #d1d5db; border-radius: var(--ui-radius); background: #fff; text-align: center; line-height: 1.4; cursor: pointer; transition: border-color var(--motion-fast) ease, scale var(--motion-fast) ease; }
+.checkout-payment legend + label { clear: both; }
+.checkout-payment label:active { scale: .98; }
+.checkout-payment label:has(input:checked) { border-color: var(--color-action); box-shadow: inset 0 0 0 1px var(--color-action); background: var(--color-tint); font-weight: 700; }
+.checkout-payment label:has(input:focus-visible) { outline: 2px solid var(--color-action); outline-offset: 2px; }
+/* The dot in the corner keeps showing which one is chosen without relying on colour. */
+.checkout-payment input { position: absolute; top: .5rem; right: .5rem; width: 1.125rem; height: 1.125rem; accent-color: var(--color-action); }
+.checkout-payment input:focus-visible { outline: none; }
+.checkout-payment svg { width: 2.25rem; height: 2.25rem; color: var(--color-action); stroke-width: 1.6; }
+
+.checkout-side { display: grid; gap: 1rem; min-width: 0; }
+.checkout-summary { overflow: hidden; border: 1px solid var(--color-hairline); border-radius: var(--ui-radius); background: #fff; }
+.checkout-items-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; padding: .75rem 1.25rem; background: #fff9e8; font-weight: 700; text-align: left; cursor: pointer; }
+.checkout-items-toggle:focus-visible { outline-offset: -2px; }
+.checkout-items-toggle svg { flex: none; width: 1.25rem; height: 1.25rem; transition: rotate 320ms cubic-bezier(.4, 0, .2, 1); }
+.checkout-items-toggle[aria-expanded='true'] svg { rotate: 180deg; }
+/* The list slides open: its row grows from nothing to its own height while the items fade in. */
+.checkout-items-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms cubic-bezier(.4, 0, .2, 1); }
+.checkout-items-body.is-open { grid-template-rows: 1fr; }
+.checkout-items-body > ul { min-height: 0; overflow: hidden; opacity: 0; transition: opacity 240ms ease; }
+.checkout-items-body.is-open > ul { opacity: 1; transition-delay: 80ms; }
+.checkout-items ul { margin: 0; padding: 0 1.25rem; list-style: none; }
+.checkout-items li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding-block: .75rem; border-bottom: 1px solid var(--color-hairline); }
+.checkout-item-image { position: relative; display: block; width: 3.5rem; height: 3.5rem; overflow: hidden; border-radius: var(--media-radius); }
+.checkout-item-image .product-photo { padding: 0; }
+.checkout-item-image .image-placeholder img { width: 60%; }
+.checkout-item-name { font-size: var(--text-sm); overflow-wrap: anywhere; }
+.checkout-totals { padding: 1.25rem; }
+.checkout-totals h3 { font-size: var(--text-xl); font-weight: 700; }
+.checkout-totals dl { margin: .75rem 0 0; }
+.checkout-totals dl > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; padding-block: .5rem; font-weight: 700; }
+.checkout-totals dd { margin: 0; }
+.checkout-grand { margin-top: .5rem; padding-top: 1rem !important; border-top: 1px solid var(--color-hairline); }
+.checkout-grand dd { font-size: var(--text-2xl); font-weight: 800; color: var(--color-money); }
+/* The colours of the reference run from teal to lime; dark text stays easy to read on both. */
+.checkout-confirm { min-height: 4rem; border-radius: var(--control-radius); background: linear-gradient(90deg, #1fcfbb 20%, #93d633 85%); color: var(--color-dark); font-size: var(--text-xl); font-weight: 800; transition: scale var(--motion-fast) ease, opacity var(--motion-fast) ease; }
+.checkout-confirm:hover:not(:disabled) { opacity: var(--hover-dim); }
+.checkout-confirm:active:not(:disabled) { scale: .98; }
+.checkout-confirm:disabled { opacity: .45; }
+

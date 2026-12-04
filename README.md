@@ -1,10 +1,10 @@
-# SPTC. Master Data
+# SPTC. Web
 
 โค้ด backend ใน `backend/src/` แยกเป็น `Controllers/Admin/` และ `Controllers/Customer/` ตามโดเมน, `Models/` สำหรับอ่านและบันทึกฐานข้อมูล, `Services/` สำหรับบัญชี session และรูป, `Middleware/` สำหรับตรวจ CSRF และ `HostGuard` และ `Core/` สำหรับ API และการตั้งค่าฐานข้อมูล โดย `backend/routes/admin.php` และ `backend/routes/customer.php` กำหนด HTTP method, controller และ handler ของแต่ละ action
 
 โค้ด frontend ใน `frontend/` แยกออกเป็น 3 ส่วน:
 - `frontend/customer/` — หน้าลูกค้า (สไลด์ แบนเนอร์ โปรโมชัน และค้นหา/ดูสินค้า) build ลง `public/customer/`
-- `frontend/admin/` — หน้าจัดการระบบ Master Data (Login, สินค้า, ภาพเว็บไซต์) build ลง `public/admin/`
+- `frontend/admin/` — Admin Console สำหรับผู้ดูแล (Login, สินค้า, ภาพเว็บไซต์) build ลง `public/admin/`
 - `frontend/shared/` — ไฟล์ที่ใช้ร่วมกัน (ตัวช่วยจัดรูปแบบราคา/ตัวเลข และโลโก้)
 
 ### Domain-based Routing (4 โดเมน: เว็บหลัก, `www`, `api`, `admin`)
@@ -18,6 +18,7 @@
   - เว็บไซต์หลัก: `http://shop.localhost:8094/` (`http://www.shop.localhost:8094/` จะ 301 ไป `shop.localhost`)
   - Backend API: `http://api.localhost:8094/`
   - ระบบหลังบ้าน: `http://admin.localhost:8094/`
+- **ที่อยู่ของหน้าลูกค้า:** แต่ละหน้ามีที่อยู่ของตัวเอง เช่น `/cart/`, `/checkout/` เว็บเซิร์ฟเวอร์ต้องตอบที่อยู่เหล่านี้ด้วย `index.html` กติกาอยู่ใน `public/customer/web.config` (IIS ต้องมี URL Rewrite), `public/customer/.htaccess` และ `deploy/apache-vhosts.conf.example` ถ้าตั้ง `AllowOverride None` ต้องใส่กติกาใน VirtualHost อัปเดตไฟล์เหล่านี้พร้อมกับหน้าเว็บทุกครั้ง ถ้าวางหน้าลูกค้าในโฟลเดอร์ย่อย ให้ตั้ง `APP_BASE_PATH` ก่อน build และปรับกติกาให้ตรง (ยังไม่ได้ทดสอบบน IIS หรือ Apache จริง)
 - **ขึ้นโฮสต์จริง (IIS / Apache)**:
   - ตั้ง `API_HOSTS`, `CUSTOMER_ORIGINS`, `ADMIN_ORIGINS` และ `APP_PUBLIC_ORIGIN='https://api.example.com'` ใน `.env`
   - สั่ง build พร้อมระบุ API URL จริง: `$env:VITE_API_BASE_URL='https://api.example.com'; pnpm --dir frontend build` (จะอัปเดต CSP `connect-src` ให้ตรงกับโดเมน API อัตโนมัติ)
@@ -31,7 +32,7 @@
 | ส่วน | ตารางใน `DBITManagement` |
 | --- | --- |
 | เข้าสู่ระบบ | `dbo.System_Access` ตรวจ `SUser` ตาม collation ของฐานข้อมูล และเปรียบเทียบ `SPass` แบบตรงตัวใน SQL Server โดยผลลัพธ์ส่งกลับเฉพาะชื่อผู้ใช้ |
-| รายการสินค้า | `dbo.Trade` ใช้ `Trade_Id`, `Trade_Name`, `Type_Name`, `Unit_Name` และ `Sale_Price1` |
+| รายการสินค้า | `dbo.Trade` ใช้ `Trade_Id`, `Trade_Name`, `Type_Name`, `Unit_Name` และ `Sale_Price1`–`Sale_Price4` (หน้าลูกค้าใช้ราคาตามระดับ `Customer_Lavel` ของผู้ที่ Login) |
 
 หน้าสินค้าค้นหาตามรหัสหรือชื่อ แสดงครั้งละ 15 รายการ และเปิดรายละเอียดได้ ตาราง `dbo.Trade` ที่ตรวจพบไม่มีคอลัมน์บาร์โค้ดแยก หากแหล่งข้อมูลเปลี่ยน สามารถกำหนด `DB_PRODUCT_BARCODE` ให้ค้นหาจากคอลัมน์นั้นด้วย
 
@@ -41,7 +42,7 @@
 
 หากไม่ได้กำหนด `DB_PRODUCT_*` ระบบใช้ตาราง `dbo.Trade` และคอลัมน์ที่ระบุใน `.env.example` เป็นค่าเริ่มต้น โดยไม่มีคอลัมน์บาร์โค้ด สามารถกำหนดค่าเหล่านี้เพิ่มใน `.env` เมื่อต้องการเปลี่ยนแหล่งข้อมูล
 
-ผู้ใช้ที่เข้าสู่ระบบสามารถแก้ไขราคาขาย คำอธิบายสินค้า (`Trade_Note` สูงสุด 4,000 ตัวอักษร) คำอธิบายโดยย่อ (`Trade_Note_Sort` สูงสุด 255 ตัวอักษร และไม่เกินขนาดคอลัมน์จริง) และจัดการรูปสินค้าได้ โดยระบบตรวจข้อมูลเดิมก่อนบันทึก สำหรับบัญชีฐานข้อมูลแบบจำกัดสิทธิ์ ผู้ดูแลฐานข้อมูลต้องเพิ่มสิทธิ์ UPDATE คอลัมน์ราคา คำอธิบาย และรูปตาม `database/grant-price-update.sql` ก่อนใช้งาน ตรวจชนิดและขนาด `Trade_Note_Sort` ในฐานข้อมูลจริงก่อนเปิดใช้งาน
+ผู้ใช้ที่เข้าสู่ระบบสามารถแก้ไขราคาขาย รายละเอียดสินค้า (`Trade_Note` สูงสุด 4,000 ตัวอักษร) สรุปรายละเอียดสินค้า (`Trade_Note_Sort` สูงสุด 255 ตัวอักษร และไม่เกินขนาดคอลัมน์จริง) และจัดการรูปสินค้าได้ โดยระบบตรวจข้อมูลเดิมก่อนบันทึก สำหรับบัญชีฐานข้อมูลแบบจำกัดสิทธิ์ ผู้ดูแลฐานข้อมูลต้องเพิ่มสิทธิ์ UPDATE คอลัมน์ราคา คำอธิบาย และรูปตาม `database/grant-price-update.sql` ก่อนใช้งาน ตรวจชนิดและขนาด `Trade_Note_Sort` ในฐานข้อมูลจริงก่อนเปิดใช้งาน
 
 ## ติดตั้งและตรวจการเชื่อมต่อ
 
@@ -89,7 +90,7 @@
 
 ช่อง **ลิงก์เมื่อลูกค้ากดภาพ** (ไม่บังคับ) เป็นคนละค่ากับที่อยู่ภาพ บันทึกใน `Link_Url` ของ `dbo.Web_Promo_WelCome`, `dbo.Web_Promo_Sale`, `dbo.Web_Promotion_Level` และใน `Btn1_Link` ของ `dbo.Web_Carousel` บัญชีบริการต้องมีสิทธิ์ `UPDATE` คอลัมน์เหล่านี้ตามสคริปต์ให้สิทธิ์ หน้าลูกค้าเปิดลิงก์ในแท็บใหม่
 
-ระบบยังรองรับพาธรูปเก่าที่บันทึกไว้แล้วทั้งแบบ `website-images/<collection>/<filename>` และแบบชื่อไฟล์เปล่าเดิม (ตั้ง `WEBSITE_LEGACY_IMAGE_BASE_URL` เพื่อแสดงตัวอย่างในหน้าจัดการ เช่น `https://example.com/images/promotions`) การเปลี่ยนรูปหรือลบรายการจะเก็บไฟล์เดิมไว้เผื่อมีการอ้างอิงจากส่วนอื่น แต่ลิงก์สาธารณะจะเปิดไม่ได้ทันทีเมื่อรายการถูกปิดการแสดง ถูกแทนที่ หรือถูกลบ การลบรายการต้องใช้สิทธิ์ `DELETE` บนตารางของเมนูตามสคริปต์ให้สิทธิ์ข้างต้น
+ระบบยังรองรับพาธรูปเก่าที่บันทึกไว้แล้วทั้งแบบ `website-images/<collection>/<filename>` และแบบชื่อไฟล์เปล่าเดิม (ตั้ง `WEBSITE_LEGACY_IMAGE_BASE_URL` เพื่อแสดงตัวอย่างในหน้าจัดการ เช่น `https://example.com/images/promotions`) การเปลี่ยนรูปหรือลบรายการจะลบไฟล์เดิมออกจาก `storage/website-images/<collection>/` ของเมนูนั้นด้วย เมื่อไม่มีแถวใดในตารางภาพทั้ง 4 ตาราง (รวมแถวที่ปิดการแสดง) อ้างอิงไฟล์นั้นแล้ว ไฟล์ที่ลบแล้วกู้ได้จากข้อมูลสำรองเท่านั้น ระบบตรวจการอ้างอิงเฉพาะ 4 ตารางนี้ ไม่รู้ว่าระบบอื่นเปิดไฟล์อยู่หรือไม่ ไฟล์จะยังค้างอยู่ถ้าตรวจหรือลบไม่สำเร็จ (การบันทึกยังสำเร็จ และมีข้อความใน log ของ PHP) หรือถ้าแถวสุดท้ายที่ใช้ไฟล์เป็นของเมนูอื่นที่นำลิงก์ไปใช้ ไฟล์ที่ค้างจากก่อนหน้านี้ไม่ถูกลบย้อนหลัง ส่วนลิงก์สาธารณะจะเปิดไม่ได้ทันทีเมื่อรายการถูกปิดการแสดง ถูกแทนที่ หรือถูกลบ การลบรายการต้องใช้สิทธิ์ `DELETE` บนตารางของเมนูตามสคริปต์ให้สิทธิ์ข้างต้น
 
 ### โปรโมชันตามระดับ
 
@@ -107,7 +108,7 @@
 
 หน้าจัดการกรองรายการตามระดับได้ (เริ่มที่ "ทุกระดับ") และแก้ไขลำดับได้เมื่อเลือกระดับใดระดับหนึ่ง เพราะลำดับบันทึกแยกตามระดับ การอัปโหลดในเมนูนี้ต้องตั้ง `APP_PUBLIC_ORIGIN` เหมือนเมนูอื่น ส่วนรูปของรายการเดิมที่ระบบก่อนหน้าอัปโหลดไว้ ให้คัดลอกไฟล์ (ชื่อเดิม) มาไว้ใน `storage/website-images/promotion-level/` หากยังไม่ได้คัดลอก หน้าจัดการจะแสดงตัวอย่างจาก `WEBSITE_LEGACY_IMAGE_BASE_URL` แทน
 
-ลิงก์ `/website-images/promotion-level/<ชื่อไฟล์>` เปิดได้โดยไม่ต้องเข้าสู่ระบบเฉพาะรายการที่เปิดการแสดง เหมือนเมนูอื่น การแสดงภาพเฉพาะลูกค้าตามระดับบนหน้าลูกค้ายังไม่ได้ทำ (`/customer/storefront` ยังไม่ส่งภาพของเมนูนี้)
+ลิงก์ `/website-images/promotion-level/<ชื่อไฟล์>` เปิดได้โดยไม่ต้องเข้าสู่ระบบเฉพาะรายการที่เปิดการแสดง เหมือนเมนูอื่น หน้าแรกของลูกค้าแสดงภาพของเมนูนี้เป็นแถวใต้โปรโมชันลดราคา เฉพาะภาพของระดับลูกค้าที่ Login (`/customer/storefront` ส่งใน `promoLevel`)
 
 ### Docker สำหรับพัฒนา
 
@@ -161,8 +162,9 @@ docker compose exec frontend pnpm test
 ### เตรียมและสำรอง IIS production
 
 - ติดตั้ง Composer dependencies สำหรับ production ด้วย `composer --working-dir=backend install --no-dev --optimize-autoloader` และ build frontend ด้วย `pnpm --dir frontend install --frozen-lockfile` ตามด้วย `pnpm --dir frontend build` ในสภาพแวดล้อม build ที่เชื่อถือได้
+- โค้ด PHP ใช้ namespace `App\` (autoload ใน `backend/composer.json`) ถ้าอัปเดตจากรุ่นที่ใช้ namespace เดิม ต้องรัน `composer --working-dir=backend install --no-dev --optimize-autoloader` ใหม่บนเซิร์ฟเวอร์ ไม่เช่นนั้น API หาคลาสไม่เจอ
 - นำ `public/` (รวม `index.html`, `assets/`, `api.php` และ `web.config`) และ `backend/src/`, `backend/routes/`, `backend/vendor/` ไปวางโดยรักษาโครงสร้างสัมพัทธ์ของโปรเจกต์ ตั้ง IIS Physical Path ไปที่ `public/` เท่านั้น จัด `.env`, `var/` และ `storage/` ไว้ในโฟลเดอร์โปรเจกต์เหนือ document root
-- ก่อนอัปเดต ให้สำรอง `.env` อย่างปลอดภัยและสำรอง `storage/product-images/` แยกจากไฟล์ที่ build ตรวจว่ากู้คืนได้ และอย่าทับหรือลบโฟลเดอร์รูปเมื่อ deploy ควรสำรองฐานข้อมูลตามขั้นตอนของผู้ดูแลฐานข้อมูลด้วย
+- ก่อนอัปเดต ให้สำรอง `.env` อย่างปลอดภัยและสำรอง `storage/product-images/` กับ `storage/website-images/` แยกจากไฟล์ที่ build ตรวจว่ากู้คืนได้ และอย่าทับหรือลบโฟลเดอร์รูปเมื่อ deploy ควรสำรองฐานข้อมูลตามขั้นตอนของผู้ดูแลฐานข้อมูลด้วย
 - ให้บัญชี FastCGI อ่านโค้ดและ `.env` และเขียนได้เฉพาะ `var/` กับ `storage/product-images/` ตรวจสิทธิ์และทดสอบ login, ค้นหา และรูปสินค้าหลัง deploy
 - หาก IIS อ่านโค้ดจาก Network Share ให้ตั้ง `APP_RUNTIME_DIR='D:\tempweb\var\production'` ใน `.env` ของเว็บจริงเพื่อเก็บ session, cache, ไฟล์ล็อก Login และ log บนดิสก์ของ IIS สร้างโฟลเดอร์นอก document root และให้บัญชีที่รัน PHP เขียนได้ด้วยสิทธิ์ Modify ผู้ใช้ต้องเข้าสู่ระบบอีกครั้งหลังย้าย session หากเว้นค่าไว้จะใช้ `var/production` โหมด demo ใช้ `var/demo` ตามเดิม
 - เมื่อ API มีข้อผิดพลาด ตรวจ `app.log` ใน `APP_RUNTIME_DIR` หรือ `var/production` เมื่อใช้ค่าเริ่มต้น โดยไม่เผยแพร่ข้อมูลลับ
@@ -191,6 +193,25 @@ $env:APP_MODE = 'demo'
 php backend/bin/seed-demo.php
 (Read-Host 'ตั้งรหัสผ่าน Demo อย่างน้อย 12 ตัว' -MaskInput) | php backend/bin/create-demo-user.php demo.operator
 .\deploy\start-local.ps1
+```
+
+### ระบบสมาชิก ตะกร้า และคำสั่งซื้อของลูกค้า
+
+ปิดอยู่เป็นค่าเริ่มต้นบนฐานจริง ตอนปิด หน้าลูกค้าเป็นแคตตาล็อกสาธารณะ ตอนเปิด ลูกค้าต้อง Login ก่อนจึงเห็นร้าน และสั่งซื้อได้ โดยเขียนลง `Fnt_Detail_online`, `Fnt_Header_online`, `Customer_online` และ `PBM_CTRL`
+
+ก่อนเปิดบนฐานจริง:
+
+1. ตรวจรหัสผ่านใน `Cus_SPass` ถ้าลูกค้าใช้รหัสลูกค้าเป็นรหัสผ่าน คนที่รู้หรือเดารหัสลูกค้าได้จะเข้าบัญชีนั้นได้ รวมถึงดูข้อมูลติดต่อและประวัติคำสั่งซื้อ ควรเปลี่ยนรหัสผ่านก่อนเปิดให้คนภายนอกใช้
+2. ตกลงกับผู้ดูแลโปรแกรมอื่นที่ใช้ตารางคำสั่งซื้อและตัวนับ `PBM_CTRL` ร่วมกัน
+3. ให้สิทธิ์บัญชีบริการตาม [database/customer-orders.sql](database/customer-orders.sql)
+4. build หน้าลูกค้าใหม่ แล้วตั้ง `CUSTOMER_ACCOUNTS=true` ใน `.env` (สาขาตั้งด้วย `SHOP_BRANCH_ID`) ปิดได้โดยตั้งเป็น `false`
+
+**การแก้ที่อยู่โดยลูกค้า** เปิดแยกด้วย `CUSTOMER_PROFILE_EDIT=true` เพราะเขียนทับข้อมูลใน `dbo.Customer` ที่โปรแกรมอื่นใช้ (ผู้รับ เบอร์โทร ที่อยู่ รหัสไปรษณีย์) ตอนปิด ลูกค้าดูที่อยู่ได้อย่างเดียว ควรเปลี่ยนรหัสผ่านที่เดาง่ายก่อนเปิด บัญชีบริการต้องมีสิทธิ์ `UPDATE` ตามสคริปต์เดียวกัน
+
+โหมด demo เปิดระบบนี้ให้แล้ว หลังรัน `seed-demo.php` ให้ตั้งรหัสผ่านลูกค้าตัวอย่าง (รหัส `C-0001` ถึง `C-0005`):
+
+```powershell
+(Read-Host 'ตั้งรหัสผ่านลูกค้าตัวอย่าง' -MaskInput) | php backend/bin/create-demo-customer.php C-0001
 ```
 
 ### บัญชีลูกค้าใน dbo.Customer

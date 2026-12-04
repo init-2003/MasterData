@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Services;
+namespace App\Services;
 
-use Sptc\MasterData\Core\Api;
+use App\Core\Api;
 
 /**
  * Sends a public image that browsers may keep but must check again before every use.
@@ -31,6 +31,7 @@ final class PublicImageResponse
         }
         header('Content-Type: ' . $mime);
         header('Content-Disposition: inline');
+        header('Content-Length: ' . (string) $stat['size']);
         fpassthru($file);
         fclose($file);
         exit;

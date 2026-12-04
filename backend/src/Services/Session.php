@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Sptc\MasterData\Services;
+namespace App\Services;
 
 use RuntimeException;
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Middleware\HostGuard;
+use App\Core\Config;
+use App\Middleware\HostGuard;
 
 final class Session
 {

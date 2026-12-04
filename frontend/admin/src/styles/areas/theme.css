@@ -1,18 +1,18 @@
 /* Colour, size and font tokens. Colours are declared once as light-dark(light, dark). */
 :root {
-  --ui-radius: .5rem;
+  --ui-radius: .25rem;
 }
 :root {
   color-scheme: light dark;
-  --surface: light-dark(#ffffff, #161d26);
-  --surface-page: light-dark(#f6f7f9, #0f141a);
-  --surface-subtle: light-dark(#f9f9fa, #121922);
-  --surface-faint: light-dark(#f8faff, #131c28);
-  --surface-hover: light-dark(#e1e6ee, #2e3947);
-  --surface-badge: light-dark(#e8edf5, #2a3441);
-  --surface-tint: light-dark(#eaf0fd, #18304f);
-  --surface-tint-strong: light-dark(#dbe7ff, #22436b);
-  --surface-row-hover: light-dark(#f5f8ff, #1c2735);
+  --surface: light-dark(#ffffff, #161512);
+  --surface-page: light-dark(#f6f7f9, #100f0d);
+  --surface-subtle: light-dark(#f9f9fa, #100f0d);
+  --surface-faint: light-dark(#fafafa, #1a1916);
+  --surface-hover: light-dark(#e1e6ee, #2f2d28);
+  --surface-badge: light-dark(#e8edf5, #2a2824);
+  --surface-tint: light-dark(#f1f1ef, #23211e);
+  --surface-tint-strong: light-dark(#e7e6e3, #34322d);
+  --surface-row-hover: light-dark(#f7f7f6, #201e1b);
   --success-bg: light-dark(#ecfdf5, #0f2e22);
   --success-bg-strong: light-dark(#d1fae5, #174533);
   --danger-bg: light-dark(#fef2f2, #3a1b20);
@@ -21,45 +21,48 @@
   --dataset-bg: light-dark(#ffecbc, #43320c);
   --danger-solid: light-dark(#b91c1c, #c53030);
   --danger-solid-hover: light-dark(#991b1b, #a12727);
-  --neutral-solid: light-dark(#6b7280, #566274);
-  --neutral-solid-hover: light-dark(#4b5563, #66748a);
-  --switch-off: light-dark(#64748b, #5d6b7e);
+  --neutral-solid: light-dark(#6b7280, #565249);
+  --neutral-solid-hover: light-dark(#4b5563, #6f6b63);
+  --switch-off: light-dark(#64748b, #6f6b63);
   --warning-dot: light-dark(#965604, #e8ac45);
-  --line-strong: light-dark(#cbd5e1, #4a586a);
-  --line-divider: light-dark(#d1d5db, #3a4756);
-  --line-info: light-dark(#93c5fd, #3f6ea8);
+  --line-strong: light-dark(#cbd5e1, #4a4740);
+  --line-divider: light-dark(#d1d5db, #3a3731);
+  --line-info: light-dark(#9ca3af, #6f6b63);
   --line-success: light-dark(#a7e2c6, #216b4d);
   --line-danger: light-dark(#fecaca, #80343c);
-  --text-body: light-dark(#374151, #cbd3dd);
-  --text-secondary: light-dark(#4b5563, #aab4c0);
-  --text-faint: light-dark(#64748b, #98a4b3);
-  --text-link: light-dark(#1d44b0, #8ab8ff);
+  --text-body: light-dark(#374151, #cbc9c3);
+  --text-secondary: light-dark(#4b5563, #bab7b0);
+  --text-faint: light-dark(#64748b, #949088);
+  --text-link: light-dark(#161512, #e3e1de);
   --text-success: light-dark(#047857, #6bd8ab);
   --text-danger: light-dark(#a51c1c, #ff9d94);
   --text-warning: light-dark(#704600, #f3c775);
-  --action-text: light-dark(#245ada, #7cb0ff);
+  --action-text: light-dark(#161512, #e3e1de);
   --backdrop: light-dark(rgb(17 24 39 / .48), rgb(0 0 0 / .62));
   --hover-shade: light-dark(rgb(0 0 0 / .06), rgb(255 255 255 / .1));
-  --nav-button-bg: light-dark(rgb(255 255 255 / .92), rgb(22 29 38 / .92));
-  --logo-tile: light-dark(transparent, #ffffff);
+  --nav-button-bg: light-dark(rgb(255 255 255 / .92), rgb(22 21 18 / .92));
+  /* Buttons are black and white: black fill in light mode, cream fill with dark text in dark mode. */
+  --primary-bg: light-dark(#161512, #e3e1de);
+  --primary-bg-hover: light-dark(#3a3731, #ffffff);
+  --primary-text: light-dark(#ffffff, #161512);
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
 
 @theme {
   --font-sans: system-ui, -apple-system, 'Segoe UI', 'Leelawadee UI', Tahoma, sans-serif;
-  --color-ink: light-dark(#111827, #e6e9ef);
+  --color-ink: light-dark(#111827, #e3e1de);
   --color-brand: #3b82f6;
-  --color-action: light-dark(#245ada, #2f6fed);
-  --color-action-hover: light-dark(#1948bb, #2459c9);
-  --color-blue-surface: light-dark(#eaf1ff, #1a2e49);
-  --color-navy: light-dark(#142c63, #c9d9ff);
+  --color-action: light-dark(#161512, #e3e1de);
+  --color-action-hover: light-dark(#3a3731, #ffffff);
+  --color-blue-surface: light-dark(#efeeec, #2a2824);
+  --color-navy: light-dark(#161512, #e3e1de);
   --color-mint: #10b981;
   --color-amber: #f59e0b;
-  --color-canvas: light-dark(#f3f4f6, #232c38);
-  --color-hairline: light-dark(#e5e7eb, #2b3644);
+  --color-canvas: light-dark(#f3f4f6, #201e1b);
+  --color-hairline: light-dark(#e5e7eb, #2f2d28);
 }
-:root { --color-border: light-dark(#d5dbe1, #33404f); --color-input-border: #7d8998; --container-radius: .75rem; --control-height: 2.25rem; --control-radius: .5rem; }
+:root { --color-border: light-dark(#d5dbe1, #2f2d28); --color-input-border: light-dark(#7d8998, #6f6b63); --container-radius: .125rem; --control-height: 2.25rem; --control-radius: .25rem; }
 @media (max-width: 900px) {
   :root { --control-height: 2.75rem; }
 }

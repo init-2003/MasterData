@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Sptc\MasterData\Core\Config;
-use Sptc\MasterData\Core\Database;
-use Sptc\MasterData\Services\Login;
+use App\Core\Config;
+use App\Core\Database;
+use App\Services\Login;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 

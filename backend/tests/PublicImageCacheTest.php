@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Sptc\MasterData\Services\PublicImageResponse;
+use App\Services\PublicImageResponse;
 
 it('builds a quoted ETag from the file time and size', function () {
     expect(PublicImageResponse::etag(255, 16))->toBe('"ff-10"');

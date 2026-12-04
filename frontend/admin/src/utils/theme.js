@@ -2,9 +2,9 @@
 // public/theme-init.js reads the same storage key before the first paint.
 const storageKey = 'sptc.theme';
 export const themeChoices = [
-  { id: 'light', label: 'สว่าง' },
-  { id: 'dark', label: 'มืด' },
-  { id: 'system', label: 'ตามเครื่อง' },
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'system', label: 'System' },
 ];
 
 export function readTheme() {

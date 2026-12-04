@@ -106,7 +106,10 @@ if ($basePath === '') {
 }
 
 if ($subPath !== null) {
-    if ($subPath === '/' || $subPath === '/index.html') {
+    // The shop has a path for each page; the list must match frontend/customer/src/services/route.js.
+    $isShopPage = $scope === 'customer'
+        && preg_match('~\A/(?:[^/]+/p/[^/]+|[^/]+/c|search|products(?:/[^/]+)?|product(?:/[^/]+/[^/]+)?|cart|checkout|(?:customer/)?account(?:/address)?|orders(?:/[A-Za-z0-9-]{1,20})?|orders/view/[A-Za-z0-9-]{1,20}|login)/?\z~', $subPath) === 1;
+    if ($subPath === '/' || $subPath === '/index.html' || $isShopPage) {
         $index = $public . '/index.html';
         if (is_file($index)) {
             header('Content-Type: text/html; charset=utf-8');
