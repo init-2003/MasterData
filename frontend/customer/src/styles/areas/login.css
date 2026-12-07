@@ -1,5 +1,6 @@
 /* Center the capsule and keep the form inside narrow screens. */
-.login-screen { --login-gradient: linear-gradient(90deg, #1fcfbb, #93d633); min-height: 100vh; min-height: 100svh; display: grid; grid-template-rows: auto 1fr; }
+.login-screen { --login-gradient: linear-gradient(90deg, #1fcfbb, #93d633); min-height: 100vh; min-height: 100svh; display: grid; grid-template-rows: auto minmax(calc(100svh - 4.5rem), 1fr) auto; }
+.login-screen .store-footer { margin-top: 0; }
 .login-loading { position: fixed; inset: 0; z-index: 50; justify-items: center; }
 .login-loading .loader { animation: none; }
 .login-topbar { display: grid; align-items: center; min-height: 4.5rem; background: #fff; }
@@ -17,6 +18,8 @@
 .login-form .store-alert { padding: .625rem .75rem; font-size: var(--text-sm); }
 .login-form .line-box::after { background: var(--login-gradient); }
 .login-form .has-problem .line-box::after { background: #b3261e; }
+/* The room held for a message already parts one box from the next. */
+.login-form .line-field { margin-bottom: -.625rem; }
 
 .login-reveal { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--control-radius); color: var(--color-ink); }
 .login-reveal:hover { opacity: var(--hover-dim); }

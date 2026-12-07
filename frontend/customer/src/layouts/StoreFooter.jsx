@@ -10,24 +10,25 @@ const toPage = { type: 'top', focus: 'heading' };
 const toShop = { type: 'top', focus: 'brand' };
 const accountLinks = [
   { to: accountRoute, label: 'accountMenu.mine' },
-  { to: ordersRoute, label: 'accountMenu.orders' },
   { to: addressRoute, label: 'accountMenu.address' },
+  { to: ordersRoute, label: 'accountMenu.orders' },
 ];
 
-// The foot of every page but the order form. The shop's own details come from the .env through the storefront, and a
-// part with nothing to show is left out. The links to the account are for a signed-in customer only.
-export function StoreFooter({ company = null, signedIn = false, navigate }) {
+// The foot of every page but the order form. A guest (the sign-in page, which has its own language button) gets no way into the shop. The shop's own details come from the .env through the storefront, and a
+// part with nothing to show is left out.
+export function StoreFooter({ company = null, navigate, guest = false }) {
   const { t } = useTranslation();
+  const logo = <img src={logoUrl} alt="SPTC" width="246" height="78" />;
   return <footer className="store-footer" aria-label={t('footer.label')}>
-    <div className="store-footer-top"><LanguageSwitch className="language-switch-up" /></div>
+    {!guest && <div className="store-footer-top"><LanguageSwitch className="language-switch-up" /></div>}
     <div className="store-container store-footer-grid">
       <section className="store-footer-brand">
-        <RouteLink to={homeRoute} navigate={navigate} after={toShop} className="store-footer-logo">
-          <img src={logoUrl} alt="SPTC" width="246" height="78" />
-        </RouteLink>
+        {guest
+          ? <span className="store-footer-logo">{logo}</span>
+          : <RouteLink to={homeRoute} navigate={navigate} after={toShop} className="store-footer-logo">{logo}</RouteLink>}
         <p>{t('footer.about')}</p>
       </section>
-      {signedIn && <nav className="store-footer-column" aria-labelledby="footer-account">
+      {!guest && <nav className="store-footer-column" aria-labelledby="footer-account">
         <h2 id="footer-account">{t('footer.account')}</h2>
         <ul>{accountLinks.map(({ to, label }) => <li key={label}>
           <RouteLink to={to} navigate={navigate} after={toPage}>{t(label)}</RouteLink>

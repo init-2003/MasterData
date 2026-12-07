@@ -10,7 +10,6 @@ use App\Core\Database;
 use App\Models\CustomerAccountRepository;
 use App\Models\WebsiteImageRepository;
 use App\Services\CompanyInfo;
-use App\Services\CustomerAccounts;
 use App\Services\CustomerSession;
 use App\Services\ProductImage;
 use App\Services\PublicImageResponse;
@@ -84,16 +83,13 @@ final readonly class StorefrontController
     }
 
     /**
-     * The level code of the signed-in customer, whose promotion images are shown. With no customer, or with accounts off,
+     * The level code of the signed-in customer, whose promotion images are shown. With no customer
      * it is the empty string, which no image has, so nothing shows.
      *
      * @param callable(): PDO $connect
      */
     private function levelOfCustomer(callable $connect): string
     {
-        if (!CustomerAccounts::enabled($this->config)) {
-            return '';
-        }
         $customer = CustomerSession::open($this->config)->customer();
 
         return $customer === null ? '' : ((new CustomerAccountRepository($connect(), $this->config->demo()))->levelCode($customer['id']) ?? '');

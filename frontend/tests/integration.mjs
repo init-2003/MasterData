@@ -349,7 +349,6 @@ assert.equal(response.status, 200);
 // 6. Customer Shop: auth, multi-level price, storefront, catalog, cart, order, account.
 assert.equal((await customer.request('catalog')).status, 401);
 let customerSession = (await customer.request('session')).json();
-assert.equal(customerSession.enabled, true);
 assert.equal(customerSession.customer, null);
 assert.equal((await customer.request('login', { method: 'POST', sendOrigin: false, headers: jsonHeaders(customerSession.csrf), body: '{}' })).status, 403);
 
@@ -414,7 +413,6 @@ assert.equal(staleCart.status, 409);
 assert.equal(staleCart.json().error, 'cart_changed');
 
 const orderPayload = JSON.stringify({
-  paymentMethod: 'T',
   name: 'ผู้รับทดสอบ',
   tel: '0800000001',
   address: '123 ถนนทดสอบ',
@@ -440,7 +438,6 @@ assert.equal(detail.items[0].price, '220.50');
 
 // Customer account & address save with optimistic revision check.
 const account = (await customer.request('account')).json();
-assert.equal(account.editable, true);
 const addrBody = (revision, address) => JSON.stringify({ revision, name: 'ผู้ติดต่อใหม่', tel: '0811111111', address, zip: '10200' });
 assert.equal((await customer.request('save-address', { method: 'POST', headers: jsonHeaders(customerSession.csrf), body: addrBody(account.revision, '99 ถนนใหม่') })).status, 200);
 assert.equal((await customer.request('save-address', { method: 'POST', headers: jsonHeaders(customerSession.csrf), body: addrBody(account.revision, '99 ถนนเก่า') })).status, 409);

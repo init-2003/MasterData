@@ -9,7 +9,6 @@ use App\Controllers\Admin\WebsiteImageController;
 use App\Middleware\Cors;
 use App\Middleware\Csrf;
 use App\Middleware\HostGuard;
-use App\Services\CustomerAccounts;
 use App\Services\CustomerSession;
 use App\Services\ProductImage;
 use App\Services\Session;
@@ -81,18 +80,10 @@ final readonly class Api
     }
 
     /**
-     * With customer accounts off, the catalog is public and the account actions do not exist.
-     * With them on, the shop is private: only the sign-in actions work without a signed-in customer.
+     * The shop is private: only the sign-in actions work without a signed-in customer.
      */
     private function guardCustomer(string $action, string $method, string $cookiePath): void
     {
-        $catalog = in_array($action, ['storefront', 'catalog', 'catalog-filters', 'catalog-item'], true);
-        if (!CustomerAccounts::enabled($this->config)) {
-            if (!$catalog && $action !== 'session') {
-                self::fail(404, 'accounts_disabled');
-            }
-            return;
-        }
         $session = CustomerSession::open($this->config, $cookiePath);
         $token = $session->csrf();
         if ($method === 'POST') {

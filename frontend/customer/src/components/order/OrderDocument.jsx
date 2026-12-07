@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import logoUrl from '../../../../shared/assets/sidebar-logo.jpg';
 import { display, number, price } from '../../../../shared/utils/format.js';
-import { amountWords, orderDate, paymentName, statusName } from '../../utils/order-format.js';
+import { amountWords, orderDate, statusName } from '../../utils/order-format.js';
 
 // The order as a formal A4 document, for printing or saving as a PDF. It is not shown on screen. It
 // says only what the order and the customer's record hold, and what the seller put in the .env.
@@ -32,7 +32,6 @@ export function OrderDocument({ order, buyer }) {
           <div><dt>{t('orderDocument.number')}</dt><dd>{order.id}</dd></div>
           <div><dt>{t('orderDocument.date')}</dt><dd>{orderDate(order.date)}</dd></div>
           <div><dt>{t('orderDocument.status')}</dt><dd>{statusName(order)}</dd></div>
-          <div><dt>{t('orderDocument.payment')}</dt><dd>{paymentName(order.payment)}</dd></div>
         </dl>
       </div>
     </header>

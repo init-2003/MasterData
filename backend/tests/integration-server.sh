@@ -14,7 +14,6 @@ cd "$test_root"
 export APP_MODE=demo APP_HTTPS=false APP_PUBLIC_ORIGIN="http://api.localhost:8094"
 export API_HOSTS="api.localhost" ADMIN_HOSTS="admin.localhost" CUSTOMER_HOSTS="shop.localhost,www.shop.localhost"
 export CUSTOMER_ORIGINS="http://shop.localhost:8094,http://www.shop.localhost:8094" ADMIN_ORIGINS="http://admin.localhost:8094"
-export CUSTOMER_ACCOUNTS=true CUSTOMER_PROFILE_EDIT=true
 php backend/bin/seed-demo.php
 php /app/backend/tests/prepare-legacy-image.php
 php backend/bin/migrate-image-paths.php --apply

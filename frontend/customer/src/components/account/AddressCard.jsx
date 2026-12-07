@@ -13,9 +13,7 @@ export function AddressCard({ profile, onEdit, action }) {
       {profile.zip && <p>{t('addressCard.zip', { zip: profile.zip })}</p>}
       {profile.tel && <p>{profile.tel}</p>}
       {profile.email && <p>{profile.email}</p>}
-      {profile.editable
-        ? onEdit && <button type="button" className="text-button" onClick={onEdit}>{t('addressCard.edit')}</button>
-        : <p className="address-note">{t('addressCard.note')}</p>}
+      {onEdit && <button type="button" className="text-button" onClick={onEdit}>{t('addressCard.edit')}</button>}
     </div>
   </AccountCard>;
 }

@@ -70,8 +70,6 @@ export function CategoryDrawer({ route, navigate, account, hasPromotions, types,
 
   const activeType = route.view === 'list' ? route.type : '';
   const entries = categoryEntries(types, typeCounts, activeType);
-  if (entries.length === 0 && !hasPromotions && !account) return null;
-
   return <>
     <button type="button" className="category-drawer-button" aria-haspopup="dialog" aria-expanded={open}
       aria-label={t('drawer.open')} onClick={() => { setTab('menu'); setOpen(true); }}>
@@ -105,8 +103,8 @@ export function CategoryDrawer({ route, navigate, account, hasPromotions, types,
             {drawerTabs.map(({ key, label }) => <button key={key} type="button" id={`${drawerId}-${key}-tab`}
               role="tab" aria-selected={tab === key} aria-controls={`${drawerId}-${key}`} tabIndex={tab === key ? 0 : -1}
               onClick={() => {
-                // A signed-in customer's account tab goes straight to the account page; with no sign-in it shows the notice.
-                if (key === 'account' && account) {
+                // The account tab goes straight to the account page.
+                if (key === 'account') {
                   focusAfter.current = '#catalog-heading';
                   navigate(accountRoute, { after: toList });
                   close();
@@ -137,9 +135,7 @@ export function CategoryDrawer({ route, navigate, account, hasPromotions, types,
         </div>
         <div id={`${drawerId}-account`} className="category-drawer-account" role="tabpanel"
           aria-labelledby={`${drawerId}-account-tab`} hidden={tab !== 'account'}>
-          {account
-            ? <AccountMenuContent customer={account.customer} navigate={navigate} onSignOut={() => { close(); account.signOut(); }} />
-            : <p>{t('header.signInNotice')}</p>}
+          <AccountMenuContent customer={account.customer} navigate={navigate} onSignOut={() => { close(); account.signOut(); }} />
         </div>
       </div>
     </dialog>

@@ -33,7 +33,10 @@
 .store-logo { width: 2rem; height: 2rem; object-fit: contain; border-radius: var(--ui-radius); background: #fff; }
 .brand-dot { color: var(--color-brand); }
 .store-search { grid-column: 1; grid-row: 1; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; width: min(100%, 13.75rem); min-height: 2.25rem; border-radius: var(--control-radius); background: #f2f2f3; }
-.store-search:focus-within { box-shadow: 0 0 0 1px var(--color-action); }
+/* The gradient frame while typing. It is laid over the box, so nothing grows; the mask leaves only the border.
+   It is drawn only where it is given content. */
+.store-search::after { position: absolute; inset: 0; border: 2px solid transparent; border-radius: inherit; background: linear-gradient(90deg, #1fcfbb, #93d633) border-box; mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); mask-composite: exclude; pointer-events: none; }
+.store-search:focus-within::after { content: ''; }
 .store-search .search-box { grid-column: 2; grid-row: 1; min-width: 0; }
 .store-search-submit { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 1.875rem; height: 2.25rem; color: #6b7280; }
 .store-search-submit svg { width: .9375rem; height: .9375rem; }
@@ -121,6 +124,8 @@
    bottom of the window. */
 .store-layout { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .store-layout > .store-main { flex: 1 0 auto; }
+/* A short page still fills the screen, so the dark foot is met only by scrolling to it. A page with no foot needs none of this. */
+.store-layout > .store-main:has(+ .store-footer) { min-height: 100vh; min-height: 100svh; align-content: start; }
 .store-footer { margin-top: 2rem; background: var(--color-dark); color: #fff; }
 .store-footer-top { display: grid; place-items: center; padding: 1rem; border-bottom: 1px solid rgb(255 255 255 / .14); }
 .language-switch-up .language-switch-button { min-height: 2.5rem; padding: 0 .875rem; border: 1px solid rgb(255 255 255 / .28); border-radius: var(--control-radius); font-weight: 700; }

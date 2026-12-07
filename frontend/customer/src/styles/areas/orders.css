@@ -1,5 +1,5 @@
 .order-list { display: grid; gap: 1rem; }
-/* One card for each order: the number and time above, its lines, then the payment, the total and the link. */
+/* One card for each order: the number and time above, its lines, then the total and the link. */
 .order-card { border-radius: var(--ui-radius); overflow: hidden; border: 1px solid var(--color-hairline); }
 .order-card-lines { margin: 0; padding: 0; list-style: none; }
 .order-card-lines li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; padding: .75rem 1.25rem; border-bottom: 1px solid var(--color-hairline); }
@@ -10,7 +10,6 @@
 .order-card-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .order-card-name small { display: block; font-weight: 400; color: #6b7280; }
 .order-card-price { font-size: var(--text-lg); color: var(--color-money); }
-.order-card-payment { padding: .2rem .75rem; border: 1px solid var(--color-hairline); border-radius: var(--ui-radius); font-size: var(--text-sm); }
 @media (max-width: 760px) {
   .order-card-lines li { grid-template-columns: 4rem minmax(0, 1fr); gap: .75rem 1rem; }
   .order-card-image { width: 4rem; height: 4rem; }
@@ -18,6 +17,9 @@
 }
 .order-status { border-radius: var(--ui-radius); padding: .2rem .6rem; background: var(--color-tint); font-size: var(--text-sm); font-weight: 700; color: var(--color-action-hover); }
 .order-status[data-status='4'] { background: #fff0ee; color: #9b241b; }
+/* In the summary of a placed order the status is plain words, with no box around them. */
+.order-done-row .order-status { padding: 0; border: 0; background: none; font-weight: 400; }
+.order-done-row .order-status:not([data-status='4']) { color: inherit; }
 .order-placed { border-radius: var(--ui-radius); padding: .875rem 1rem; background: var(--color-tint); font-weight: 700; color: var(--color-action-hover); }
 .detail-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .detail-meta > div { padding: .75rem; border-radius: var(--ui-radius); background: var(--color-subtle); }
@@ -49,10 +51,11 @@
 .order-done-badge { display: grid; place-items: center; flex: none; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: linear-gradient(90deg, #1fcfbb, #93d633); color: #fff; }
 .order-done-badge svg { width: 2.25rem; height: 2.25rem; stroke-width: 3; }
 .order-done-title { flex: 1 1 18rem; min-width: 0; display: grid; gap: .25rem; }
-.order-done-number { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; padding: .75rem 1rem; border: 1px solid #a7d6cf; border-radius: var(--ui-radius); background: var(--color-tint); }
-.order-done-number span { flex-basis: 100%; font-size: var(--text-sm); }
+/* No box: the name of the number, then the number with the copy button close beside it. */
+.order-done-number { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: .75rem; }
+.order-done-number span { grid-column: 1 / -1; font-size: var(--text-sm); }
 .order-done-number strong { font-size: var(--text-xl, 1.375rem); letter-spacing: .02em; color: var(--color-ink); }
-.order-done-copy { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.5rem; margin-left: auto; padding: .15rem .6rem; border: 1px solid #a7d6cf; border-radius: var(--control-radius); background: #fff; font-size: var(--text-sm); color: var(--color-action-hover); }
+.order-done-copy { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.5rem; padding: .15rem .5rem; border-radius: var(--control-radius); font-size: var(--text-sm); color: var(--color-action-hover); }
 .order-done-copy:hover { opacity: var(--hover-dim); }
 .order-done-copy svg { width: .9rem; height: .9rem; }
 /* The lines at the left, and at the right what it comes to, where it goes and what happens next. */
@@ -84,9 +87,7 @@
 .order-progress-step:last-child .order-progress-dot svg { display: none; }
 .order-progress-text { display: grid; min-width: 0; }
 .order-progress-text strong { font-weight: 700; }
-.order-progress-text small { font-size: var(--text-sm); color: #6b7280; }
 .order-progress-step[data-state='todo'] strong { color: #6b7280; }
-.order-progress-step[data-state='current'] small { color: #7a4b00; }
 @media (max-width: 640px) {
   .order-progress { flex-direction: column; gap: 0; }
   .order-progress-step { flex: none; padding-bottom: 1.5rem; }

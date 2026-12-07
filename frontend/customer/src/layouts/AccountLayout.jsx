@@ -6,8 +6,8 @@ import { RouteLink } from '../components/common/RouteLink.jsx';
 
 export const accountMenu = [
   { key: 'account', label: 'accountMenu.mine', to: accountRoute },
-  { key: 'orders', label: 'titles.orders', to: ordersRoute },
   { key: 'address', label: 'titles.address', to: addressRoute },
+  { key: 'orders', label: 'titles.orders', to: ordersRoute },
 ];
 
 // The account pages: a menu beside the page. On narrow screens a button opens the menu above it.

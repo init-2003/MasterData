@@ -11,8 +11,6 @@
   },
   "header": {
     "announcement": "See the latest promotions and prices from SPTC.",
-    "signInNotice": "Member accounts are not open yet",
-    "cartNotice": "The cart is not open yet",
     "searchPlaceholder": "Search here",
     "searchLabel": "Search by product name or code",
     "clearSearch": "Clear search",
@@ -20,7 +18,6 @@
     "cart": "Cart",
     "cartLabel_one": "Cart, 1 item",
     "cartLabel_other": "Cart, {{count}} items",
-    "signIn": "Sign in",
     "account": "Account"
   },
   "accountMenu": {
@@ -108,6 +105,8 @@
     "heading": "Products",
     "total_one": "{{count}} item",
     "total_other": "{{count}} items",
+    "range_one": "{{first}}–{{last}} of {{total}} item",
+    "range_other": "{{first}}–{{last}} of {{total}} items",
     "empty": "No products match your search",
     "previousPage": "Previous page",
     "nextPage": "Next page",
@@ -241,8 +240,6 @@
     "all": "Total ({{pieces}})"
   },
   "checkout": {
-    "payT": "Bank transfer",
-    "payM": "Cash on delivery",
     "recipient": "Recipient details",
     "name": "Recipient name",
     "tel": "Phone number",
@@ -255,6 +252,8 @@
     "missingTel": "Please enter a phone number",
     "missingAddress": "Please enter the delivery address",
     "badEmail": "The email address is not valid",
+    "keepAddress": "Add these recipient details to my address",
+    "addressNotSaved": "Your order was placed, but the address could not be saved to your account",
     "cartChanged": "The cart has changed. Please check the items and confirm again",
     "priceChanged": "A price has changed. Please check the new prices and confirm again",
     "unavailable": "Some items cannot be ordered. Please go back and edit the cart",
@@ -266,7 +265,6 @@
     "empty": "There are no items in your cart yet",
     "viewCart": "View cart",
     "intro": "Enter the details for delivering your order",
-    "payment": "Payment method",
     "selected": "Selected items ({{pieces}})",
     "summary": "Order summary",
     "total": "Total",
@@ -274,7 +272,10 @@
     "blocked": "Some items cannot be ordered. Please ",
     "backToCart": "go back and edit the cart",
     "busy": "Sending the order…",
-    "confirm": "Place order"
+    "confirm": "Place order",
+    "confirmShort": "Confirm",
+    "editAddress": "Change the address",
+    "useSaved": "Use the address on my account"
   },
   "orderPage": {
     "copyLabel": "Copy order number {{id}}",
@@ -291,12 +292,10 @@
     "print": "Print the order"
   },
   "orderDone": {
-    "nextT": "Please transfer the total amount and let the shop know once you have. The shop will go on after checking the payment",
-    "nextM": "The shop will contact you to confirm the delivery. You pay when you receive the goods",
+    "next": "The shop will contact you to confirm the order and the delivery",
     "lines": "Items",
     "summary": "Order summary",
     "status": "Status",
-    "payment": "Payment method",
     "total": "Order total",
     "ship": "Deliver to",
     "remark": "Note"
@@ -304,9 +303,6 @@
   "orderProgress": {
     "label": "Order progress",
     "cancelled": "This order has been cancelled",
-    "ordered": "Order placed",
-    "pay": "To pay",
-    "paid": "Paid",
     "working": "In progress",
     "done": "Completed"
   },
@@ -314,12 +310,7 @@
     "receipt": "Receipt issued",
     "cancelled": "Cancelled",
     "preparingReceipt": "Preparing receipt",
-    "doing": "Processing",
-    "pay": "Awaiting payment"
-  },
-  "payment": {
-    "M": "Cash on delivery",
-    "T": "Bank transfer"
+    "doing": "Processing"
   },
   "cartStore": {
     "productUnavailable": "Some items can no longer be ordered. The latest cart has been loaded",
@@ -354,13 +345,11 @@
     "title": "Delivery address",
     "none": "No delivery address yet",
     "zip": "Postal code {{zip}}",
-    "edit": "Edit the delivery address",
-    "note": "To change the address, please contact the shop (you can still edit the address of an order when you place it)"
+    "edit": "Edit the delivery address"
   },
   "addressDialog": {
     "changed": "The details were changed elsewhere first. Please close this window, check the latest details and edit again",
     "invalid": "The details are not valid. Please check them again",
-    "disabled": "The address cannot be edited on the website for now",
     "failed": "Could not save. Please try again",
     "title": "Delivery address",
     "close": "Close",
@@ -386,7 +375,6 @@
   "ordersPage": {
     "tabs": "Order status",
     "tabAll": "All",
-    "tabPay": "To pay",
     "tabDoing": "In progress",
     "tabDone": "Completed",
     "tabCancelled": "Cancelled",
@@ -422,7 +410,6 @@
     "total": "Order total",
     "info": "Order information",
     "ship": "Delivery address",
-    "payment": "Payment method",
     "remark": "Note"
   },
   "orderDocument": {
@@ -433,7 +420,6 @@
     "number": "No.",
     "date": "Date",
     "status": "Status",
-    "payment": "Payment",
     "buyer": "Buyer",
     "customerId": "Customer ID {{id}}",
     "place": "Delivery to",

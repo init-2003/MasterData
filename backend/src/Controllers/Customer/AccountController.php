@@ -8,7 +8,6 @@ use App\Core\Api;
 use App\Core\Config;
 use App\Core\Database;
 use App\Models\CustomerAccountRepository;
-use App\Services\CustomerAccounts;
 use App\Services\CustomerSession;
 use App\Services\Login;
 use App\Shop\ShopInput;
@@ -21,12 +20,11 @@ final readonly class AccountController
 
     public function sessionResponse(): never
     {
-        $session = CustomerAccounts::enabled($this->config) ? CustomerSession::open($this->config) : null;
+        $session = CustomerSession::open($this->config);
         Api::respond([
-            'enabled' => $session !== null,
-            'customer' => $session?->customer(),
+            'customer' => $session->customer(),
             // The router released a GET session already; the token was saved before that.
-            'csrf' => $session?->csrf(),
+            'csrf' => $session->csrf(),
             'demo' => $this->config->demo(),
         ]);
     }
@@ -68,9 +66,6 @@ final readonly class AccountController
 
     public function saveAddress(): never
     {
-        if (!CustomerAccounts::profileEdit($this->config)) {
-            Api::fail(403, 'profile_edit_disabled');
-        }
         $input = ShopInput::address(JsonBody::read(4096)) ?? Api::fail(422, 'invalid_input');
         $id = $this->customerId();
         $accounts = new CustomerAccountRepository(Database::connect($this->config), $this->config->demo());
@@ -91,6 +86,6 @@ final readonly class AccountController
     {
         $profile = $accounts->profile($id) ?? Api::fail(404, 'not_found');
         $details = $accounts->details($id) ?? Api::fail(404, 'not_found');
-        Api::respond($profile + $details + ['editable' => CustomerAccounts::profileEdit($this->config)]);
+        Api::respond($profile + $details);
     }
 }

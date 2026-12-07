@@ -5,7 +5,7 @@ import { resolveApiUrl } from '../../shared/utils/api-base.js';
 import { productRowTypes } from './utils/storefront.js';
 import { cartPieces } from './store/cart-store.js';
 import { prefersReducedMotion } from './utils/motion.js';
-import { accountViews, cartRoute, homeRoute, listRoute, orderRoute, pageTitle, productRoute, routeHref } from './routes/route.js';
+import { accountViews, cartRoute, listRoute, orderRoute, pageTitle, productRoute, routeHref } from './routes/route.js';
 import { useRoute } from './routes/use-route.js';
 import { AppRoutes } from './routes/AppRoutes.jsx';
 import { fetchPublic } from './services/api.js';
@@ -25,16 +25,16 @@ const catalogKey = ({ q, type }, page, attempt) => JSON.stringify([q, type, page
 // How long the spinner of an add button turns at least, so that a quick save still shows it.
 const addTurnMs = 700;
 
-// `account` and `cart` are given when a customer is signed in. Without them the shop is the public catalog.
-export function App({ account = null, cart = null }) {
+// The shop of the signed-in customer in `account`, with their `cart`.
+export function App({ account, cart }) {
   const { t, i18n } = useTranslation();
   const [filters, setFilters] = useState({ types: [], typeCounts: [], totalProducts: null, units: [], loaded: false });
   const { route, navigate, afterRender } = useRoute();
-  const accountView = account && accountViews.includes(route.view) ? route.view : '';
+  const accountView = accountViews.includes(route.view) ? route.view : '';
   const listing = route.view === 'list';
   const productView = route.view === 'product';
   const home = !listing && !productView && !accountView;
-  const storefront = useStorefront(home, account?.customer?.id ?? 'public');
+  const storefront = useStorefront(home, account.customer.id);
   const { notice, announce } = useNotice();
   // The product just put in the cart, shown in a dialog with the whole cart.
   const [added, setAdded] = useState(null);
@@ -62,7 +62,6 @@ export function App({ account = null, cart = null }) {
     setAdded({ item, quantity });
     return result;
   };
-  const addToCart = (item) => (account ? addAndShow(item) : announce(t('header.cartNotice'), 'error'));
   // Set when an order was just sent, so its page can say so once.
   const [placedOrder, setPlacedOrder] = useState('');
   const routeRef = useRef(route);
@@ -113,14 +112,8 @@ export function App({ account = null, cart = null }) {
 
   useEffect(() => {
     const name = route.view === 'product' && shownProduct.id === route.product ? shownProduct.name : '';
-    // The title follows what is shown, so an account address opened by a visitor is the home page.
-    document.title = pageTitle(!account && accountViews.includes(route.view) ? homeRoute : route, name);
-  }, [route, shownProduct, account, i18n.language]);
-
-  // Without customer accounts there are no account pages, so their addresses become the home page.
-  useEffect(() => {
-    if (!account && accountViews.includes(route.view)) navigate(homeRoute, { replace: true });
-  }, [account, route.view, navigate]);
+    document.title = pageTitle(route, name);
+  }, [route, shownProduct, i18n.language]);
 
   const openProduct = (id, name) => navigate(productRoute(id, name), { after: { type: 'top' } });
 
@@ -198,10 +191,10 @@ export function App({ account = null, cart = null }) {
     return () => cancelAnimationFrame(frame);
   }, [route, listing, loadingCatalog, hasPromotions, filters.loaded, afterRender]);
 
-  const homeProps = { slides, onSale, levelPromos, rowTypes, onImageError: markBroken, onSelect: openProduct, onAddToCart: addToCart };
+  const homeProps = { slides, onSale, levelPromos, rowTypes, onImageError: markBroken, onSelect: openProduct, onAddToCart: addAndShow };
   const listProps = {
     catalog, loading: loadingCatalog, error: catalogError, unknownType,
-    onRetry: () => setCatalogAttempt((value) => value + 1), onSelect: openProduct, onAddToCart: addToCart,
+    onRetry: () => setCatalogAttempt((value) => value + 1), onSelect: openProduct, onAddToCart: addAndShow,
   };
 
   // Puts the product in the cart and opens the cart, where everything to be ordered can be checked.
@@ -220,17 +213,17 @@ export function App({ account = null, cart = null }) {
 
   // The buttons on the page add the chosen quantity; the cards below add one, like everywhere else.
   const productProps = {
-    onName: nameProduct, onSelect: openProduct, onAddFromCard: addToCart, typeCounts: filters.typeCounts,
-    onAddToCart: account ? addAndShow : undefined,
-    onBuyNow: account ? buyNow : undefined,
+    onName: nameProduct, onSelect: openProduct, onAddFromCard: addAndShow, typeCounts: filters.typeCounts,
+    onAddToCart: addAndShow,
+    onBuyNow: buyNow,
   };
 
   return <div id="top" className="store-layout">
     {accountView === 'checkout' || accountView === 'order' ? <CheckoutHeader navigate={navigate} demo={storefront.demo} done={accountView === 'order'} />
-      : <StoreHeader route={route} navigate={navigate} account={account} cart={cart} cartCount={cartPieces(cart?.items ?? [])}
+      : <StoreHeader route={route} navigate={navigate} account={account} cart={cart} cartCount={cartPieces(cart.items)}
       demo={storefront.demo} hasPromotions={hasPromotions} types={filters.types}
       typeCounts={filters.typeCounts} search={searchInput}
-      onSearchChange={setSearchInput} onSearch={submitSearch} onClearSearch={clearSearch} announce={announce} />}
+      onSearchChange={setSearchInput} onSearch={submitSearch} onClearSearch={clearSearch} />}
 
     <main className="store-main store-container">
       <h1 className="sr-only">{productView ? t('app.headingProduct') : home && hasPromotions ? t('app.headingHome') : t('app.headingCatalog')}</h1>
@@ -238,11 +231,11 @@ export function App({ account = null, cart = null }) {
         placedOrder={placedOrder} onPlaced={placed} announce={announce}home={homeProps} list={listProps} product={productProps} />
     </main>
 
-    {/* Not at checkout, which is only the form and the way back. */}
-    {accountView !== 'checkout' && <StoreFooter company={storefront.company} signedIn={Boolean(account)} navigate={navigate} />}
+    {/* The order form keeps to itself: no links out under it. */}
+    {accountView !== 'checkout' && <StoreFooter company={storefront.company} navigate={navigate} />}
 
     <Toast {...notice} />
-    {added && account && <AddedToCartDialog added={added} cart={cart} store={account.store}
+    {added && <AddedToCartDialog added={added} cart={cart} store={account.store}
       onClosed={(toCart) => {
         setAdded(null);
         if (toCart) account.store.flush().then(() => navigate(cartRoute, { after: toList }));

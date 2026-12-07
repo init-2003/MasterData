@@ -22,30 +22,41 @@
 .checkout-page { padding-top: .75rem; align-content: start; }
 .checkout { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1rem; align-items: start; }
 .checkout-card { display: grid; gap: 1rem; min-width: 0; padding: 1.25rem; border-radius: var(--ui-radius); background: linear-gradient(120deg, #f4fcf0, #eef9fd); box-shadow: 0 3px 10px rgb(18 17 17 / .1); }
-.checkout-title h2 { display: flex; align-items: center; gap: .5rem; font-size: var(--text-xl); font-weight: 800; }
-.checkout-title svg { flex: none; width: 1.5rem; height: 1.5rem; color: var(--color-action); }
+.checkout-title { display: flex; align-items: center; gap: .75rem; }
+.checkout-title h2 { font-size: var(--text-xl); font-weight: 800; }
+.delivery-art { flex: none; width: 4.5rem; height: auto; }
 .checkout-title p { margin-top: .25rem; font-weight: 700; }
-.checkout-part { display: grid; gap: .75rem; min-width: 0; margin: 0; padding: 1rem 1.25rem 1.25rem; border: 1px solid #d5eee9; border-radius: var(--ui-radius); }
+.checkout-part { display: grid; gap: .75rem; min-width: 0; margin: 0; padding: 1rem 1.25rem .5rem; border: 1px solid #d5eee9; border-radius: var(--ui-radius); }
+/* As on the sign-in form, the room held for a message parts the boxes. The address dialog is the same. */
+.checkout-part .line-field, .form-dialog .line-field { margin-bottom: -.75rem; }
+/* The line of the box in use runs in the colours of the confirm button. */
+.checkout-part .line-box::after, .form-dialog .line-box::after { background: linear-gradient(90deg, #1fcfbb 20%, #93d633 85%); }
+.checkout-part .has-problem .line-box::after, .form-dialog .has-problem .line-box::after { background: #b3261e; }
 /* The legend sits inside the frame, as a heading. */
 .checkout-part legend { float: left; width: 100%; margin-bottom: .25rem; font-size: var(--text-lg); font-weight: 800; }
 .checkout-part legend + * { clear: both; }
-/* Ways to pay: their own card under the delivery details, each a tile with its picture. */
+/* Clear for the first 200ms, as the loading picture is elsewhere, so a quick order does not flash. */
+.sending-screen { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 1rem; border: 0; background: #fff; color: var(--color-ink); text-align: center; outline: none; animation: sending-in 250ms ease 200ms backwards; }
+@keyframes sending-in { from { opacity: 0; } }
+.sending-screen[open] { display: grid; place-content: center; justify-items: center; gap: .75rem; }
+.sending-screen::backdrop { background: transparent; }
+.sending-screen .loader { animation: none; }
+.checkout-keep { justify-self: start; display: inline-flex; align-items: center; gap: .625rem; min-height: 2.75rem; cursor: pointer; }
+.checkout-keep input { flex: none; width: 1.125rem; height: 1.125rem; accent-color: var(--color-dark); }
+/* The address on the account, ticked while the form below holds it. */
+.checkout-saved { display: flex; align-items: flex-start; gap: .75rem; min-width: 0; padding: .875rem 1rem; border: 2px solid var(--color-hairline); border-radius: var(--ui-radius); background: #fff; cursor: pointer; }
+.checkout-saved:has(input:checked) { border-color: transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(90deg, #1fcfbb, #93d633) border-box; }
+.checkout-saved input { flex: none; width: 1.125rem; height: 1.125rem; margin-top: .2rem; accent-color: var(--color-dark); }
+.checkout-saved > span { display: grid; gap: .125rem; min-width: 0; overflow-wrap: anywhere; }
+/* Confirmed details cannot be entered: grey, with the usual pointer. */
+.checkout-card .line-box :is(input, textarea):disabled { color: #6b7280; -webkit-text-fill-color: #6b7280; opacity: 1; cursor: default; }
+.checkout-card label:has(input:disabled) { cursor: default; }
+.checkout-form-confirm { justify-self: center; width: min(100%, 22rem); }
 .checkout-main { display: grid; gap: 1rem; min-width: 0; }
-.checkout-payment { display: flex; flex-wrap: wrap; gap: .75rem; min-width: 0; margin: 0; padding: 1.25rem; border: 1px solid var(--color-hairline); border-radius: var(--ui-radius); background: #fff; }
-.checkout-payment legend { float: left; width: 100%; margin-bottom: .25rem; font-size: var(--text-xl); font-weight: 800; }
-.checkout-payment label { position: relative; display: grid; justify-items: center; align-content: center; gap: .5rem; width: 9rem; min-height: 7rem; padding: .75rem .5rem; border: 1px solid #d1d5db; border-radius: var(--ui-radius); background: #fff; text-align: center; line-height: 1.4; cursor: pointer; transition: border-color var(--motion-fast) ease, scale var(--motion-fast) ease; }
-.checkout-payment legend + label { clear: both; }
-.checkout-payment label:active { scale: .98; }
-.checkout-payment label:has(input:checked) { border-color: var(--color-action); box-shadow: inset 0 0 0 1px var(--color-action); background: var(--color-tint); font-weight: 700; }
-.checkout-payment label:has(input:focus-visible) { outline: 2px solid var(--color-action); outline-offset: 2px; }
-/* The dot in the corner keeps showing which one is chosen without relying on colour. */
-.checkout-payment input { position: absolute; top: .5rem; right: .5rem; width: 1.125rem; height: 1.125rem; accent-color: var(--color-action); }
-.checkout-payment input:focus-visible { outline: none; }
-.checkout-payment svg { width: 2.25rem; height: 2.25rem; color: var(--color-action); stroke-width: 1.6; }
 
 .checkout-side { display: grid; gap: 1rem; min-width: 0; }
 .checkout-summary { overflow: hidden; border: 1px solid var(--color-hairline); border-radius: var(--ui-radius); background: #fff; }
-.checkout-items-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; padding: .75rem 1.25rem; background: #fff9e8; font-weight: 700; text-align: left; cursor: pointer; }
+.checkout-items-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; padding: .75rem 1.25rem; background: linear-gradient(120deg, #f4fcf0, #eef9fd); font-weight: 700; text-align: left; cursor: pointer; }
 .checkout-items-toggle:focus-visible { outline-offset: -2px; }
 .checkout-items-toggle svg { flex: none; width: 1.25rem; height: 1.25rem; transition: rotate 320ms cubic-bezier(.4, 0, .2, 1); }
 .checkout-items-toggle[aria-expanded='true'] svg { rotate: 180deg; }

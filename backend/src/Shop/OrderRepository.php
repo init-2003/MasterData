@@ -12,8 +12,8 @@ use Throwable;
  * Placed orders in Fnt_Header_online and Fnt_Detail_online, with the delivery details in Customer_online.
  * Every read is limited to one customer.
  *
- * @phpstan-type OrderDetails array{paymentMethod: 'M'|'T', name: string, tel: string, address: string, zip: string, email: string, remark: string}
- * @phpstan-type OrderSummary array{id: string, date: string, status: string, statusName: string, payment: string, total: string, itemCount: int, firstItem: string, shipTo: string}
+ * @phpstan-type OrderDetails array{name: string, tel: string, address: string, zip: string, email: string, remark: string}
+ * @phpstan-type OrderSummary array{id: string, date: string, status: string, statusName: string, total: string, itemCount: int, firstItem: string, shipTo: string}
  */
 final readonly class OrderRepository
 {
@@ -123,15 +123,16 @@ final readonly class OrderRepository
     private function insertHeader(string $customerId, string $number, string $now, string $total, array $details): void
     {
         $table = $this->demo ? 'Fnt_Header_online' : 'dbo.Fnt_Header_online';
-        // Cash on delivery starts in progress; a bank transfer waits for payment.
-        $status = $details['paymentMethod'] === 'M' ? '0' : '1';
+        // The shop takes no payment: Doc_Sts alone says where an order stands, starting in progress,
+        // and the columns for a way to pay are left empty.
+        $status = '0';
         $query = $this->database->prepare("INSERT INTO {$table}
             (Branch_Id, Fn_Doc_No, Fn_Doc_Date, Doc_Sts, Doc_Sts_Name, Customer_Id, Fn_Total, Fn_Amount, Fn_Total_Cash,
              money_sts, money_sts_name, QR_REF, FILE_NAME_PIC, confirm_at, orderbyH, Pb_User, Pb_Now, Fn_Remark, fn_deposit_H)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, 'CUS', ?, ?, ?, 0)");
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', '', '', ?, 'CUS', ?, ?, ?, 0)");
         $query->execute([
-            $this->branch, $number, $now, $status, OrderStatus::label($status, $details['paymentMethod'], ''), $customerId,
-            $total, $total, $total, $details['paymentMethod'], self::paymentName($details['paymentMethod']),
+            $this->branch, $number, $now, $status, OrderStatus::label($status, ''), $customerId,
+            $total, $total, $total,
             $now, $customerId, $now, mb_substr($details['remark'], 0, 150),
         ]);
     }
@@ -143,16 +144,11 @@ final readonly class OrderRepository
         $query = $this->database->prepare("INSERT INTO {$table}
             (Customer_Id, Customer_Name, Customer_Tel, Customer_Address, Customer_Zip, Customer_Email, Customer_Remark,
              Sts, Pb_User, Pb_Now, Fn_Doc_No)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?)");
         $query->execute([
             $customerId, $details['name'], $details['tel'], $details['address'], $details['zip'], $details['email'],
-            mb_substr($details['remark'], 0, 200), self::paymentName($details['paymentMethod']), $customerId, $now, $number,
+            mb_substr($details['remark'], 0, 200), $customerId, $now, $number,
         ]);
-    }
-
-    private static function paymentName(string $method): string
-    {
-        return $method === 'M' ? 'เก็บเงินปลายทาง' : 'โอนผ่านบัญชี';
     }
 
     /** @return list<OrderSummary> */
@@ -164,7 +160,7 @@ final readonly class OrderRepository
         $own = "FROM {$prefix}Fnt_Detail_online d WHERE d.Fn_Doc_No = h.Fn_Doc_No AND d.Customer_Id = h.Customer_Id AND d.Branch_Id = h.Branch_Id";
         $ship = "FROM {$prefix}Customer_online c WHERE c.Fn_Doc_No = h.Fn_Doc_No AND c.Customer_Id = h.Customer_Id";
         $query = $this->database->prepare("SELECT {$top}h.Fn_Doc_No AS id, h.Fn_Doc_Date AS date, h.Doc_Sts AS status,
-                h.Doc_Sts_Name AS status_name, h.money_sts AS payment, h.Fn_Total AS total,
+                h.Doc_Sts_Name AS status_name, h.Fn_Total AS total,
                 (SELECT COUNT(*) {$own}) AS item_count, (SELECT MIN(d.Trade_Name) {$own}) AS first_item,
                 (SELECT MIN(c.Customer_Name) {$ship}) AS ship_name
             FROM {$prefix}Fnt_Header_online h
@@ -178,7 +174,7 @@ final readonly class OrderRepository
     /**
      * One order of this customer, or null. Another customer's number reads as not found.
      *
-     * @return array{id: string, date: string, status: string, statusName: string, payment: string, total: string, remark: string, items: list<array{id: string, name: string, qty: float, unit: string, price: string, total: string}>, delivery: array<string, string>|null}|null
+     * @return array{id: string, date: string, status: string, statusName: string, total: string, remark: string, items: list<array{id: string, name: string, qty: float, unit: string, price: string, total: string}>, delivery: array<string, string>|null}|null
      */
     public function find(string $customerId, string $number): ?array
     {
@@ -187,7 +183,7 @@ final readonly class OrderRepository
         }
         $prefix = $this->demo ? '' : 'dbo.';
         $query = $this->database->prepare("SELECT Fn_Doc_No AS id, Fn_Doc_Date AS date, Doc_Sts AS status, Doc_Sts_Name AS status_name,
-                money_sts AS payment, Fn_Total AS total, Fn_Remark AS remark
+                Fn_Total AS total, Fn_Remark AS remark
             FROM {$prefix}Fnt_Header_online WHERE Branch_Id = ? AND Customer_Id = ? AND Fn_Doc_No = ?");
         $query->execute([$this->branch, $customerId, $number]);
         $header = $query->fetch(PDO::FETCH_ASSOC);
@@ -231,14 +227,12 @@ final readonly class OrderRepository
     private static function summary(array $row): array
     {
         $status = trim((string) $row['status']);
-        $payment = trim((string) $row['payment']);
 
         return [
             'id' => trim((string) $row['id']),
             'date' => str_replace(' ', 'T', substr(trim((string) $row['date']), 0, 19)),
             'status' => $status,
-            'statusName' => OrderStatus::label($status, $payment, trim((string) $row['status_name'])),
-            'payment' => $payment,
+            'statusName' => OrderStatus::label($status, trim((string) $row['status_name'])),
             'total' => Money::text(Money::satang($row['total'])),
             'itemCount' => (int) ($row['item_count'] ?? 0),
             'firstItem' => trim((string) ($row['first_item'] ?? '')),

@@ -31,7 +31,7 @@ export function AccountPage({ navigate }) {
     <Loading view={view} failure={t('accountPage.loadFailed')} />
     {view.data && <>
       <AccountOverview profile={view.data} />
-      <AddressCard profile={view.data} action={view.data.editable && open(addressRoute, t('accountPage.manage'))} />
+      <AddressCard profile={view.data} action={open(addressRoute, t('accountPage.manage'))} />
     </>}
     <AccountCard title={t('accountPage.recent')} action={recent.length > 0 && open(ordersRoute, t('accountPage.showAll'))}>
       <Loading view={orders} failure={t('accountPage.ordersFailed')} />

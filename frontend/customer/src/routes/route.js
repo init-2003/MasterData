@@ -33,7 +33,7 @@ const pathCode = /^(?!\.+$)[A-Za-z0-9._~-]{1,128}$/;
 // may change or repeat without harm. A code that a path cannot carry stays in the query: `product/?id=<code>`.
 export const productRoute = (product, name = '') => ({ ...homeRoute, view: 'product', product, slug: productSlug(name) });
 
-// Pages of a signed-in customer. While customer accounts are off they open the home page.
+// The customer's own pages.
 export const accountViews = ['cart', 'checkout', 'orders', 'order', 'historyOrder', 'account', 'address'];
 export const accountRoute = Object.freeze({ ...homeRoute, view: 'account' });
 export const addressRoute = Object.freeze({ ...homeRoute, view: 'address' });
@@ -45,7 +45,7 @@ export const orderRoute = (order) => ({ ...homeRoute, view: 'order', order });
 export const historyOrderRoute = (order) => ({ ...homeRoute, view: 'historyOrder', order });
 
 // The tabs of the order list other than the first, which is the list with no status. The list's tab is in the address so that a refresh keeps it.
-export const orderStatuses = ['pay', 'doing', 'done', 'cancelled'];
+export const orderStatuses = ['doing', 'done', 'cancelled'];
 const accountPaths = { cart: 'cart', checkout: 'checkout', account: 'customer/account', address: 'customer/account/address', orders: 'orders/history' };
 // These words after `orders/` are pages, so they are never order numbers.
 const orderWords = ['history', 'view'];

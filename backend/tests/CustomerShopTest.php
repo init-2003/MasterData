@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Core\Config;
 use App\Models\CustomerAccountRepository;
 use App\Models\ProductRepository;
-use App\Services\CustomerAccounts;
 use App\Shop\CartRepository;
 use App\Shop\OrderRepository;
 use App\Shop\OrderStatus;
@@ -32,10 +31,10 @@ function testShop(): array
     return [$db, $cart, new OrderRepository($db, $products, $cart, true, '001')];
 }
 
-/** @return array{paymentMethod: 'M'|'T', name: string, tel: string, address: string, zip: string, email: string, remark: string} */
-function testDelivery(string $payment = 'M'): array
+/** @return array{name: string, tel: string, address: string, zip: string, email: string, remark: string} */
+function testDelivery(): array
 {
-    return ['paymentMethod' => $payment === 'M' ? 'M' : 'T', 'name' => 'ผู้รับ', 'tel' => '0000000009', 'address' => 'ที่อยู่จัดส่ง', 'zip' => '10000', 'email' => '', 'remark' => 'ฝากไว้หน้าร้าน'];
+    return ['name' => 'ผู้รับ', 'tel' => '0000000009', 'address' => 'ที่อยู่จัดส่ง', 'zip' => '10000', 'email' => '', 'remark' => 'ฝากไว้หน้าร้าน'];
 }
 
 function shopError(callable $work): string
@@ -50,41 +49,15 @@ function shopError(callable $work): string
 }
 
 // Another test may have made a Config read the project's own .env, which leaves its values in the
-// process. These switches are what this file sets itself, so it starts and ends without them.
-function clearShopSwitches(): void
+// process. This file sets the mode itself, so it starts and ends without one.
+function clearShopMode(): void
 {
-    foreach (['APP_MODE', 'CUSTOMER_ACCOUNTS', 'CUSTOMER_PROFILE_EDIT'] as $name) {
-        unset($_ENV[$name], $_SERVER[$name]);
-        putenv($name);
-    }
+    unset($_ENV['APP_MODE'], $_SERVER['APP_MODE']);
+    putenv('APP_MODE');
 }
 
-beforeEach(function () { clearShopSwitches(); });
-afterEach(function () { clearShopSwitches(); });
-
-it('keeps customer accounts off outside demo mode until they are turned on', function () {
-    $root = sys_get_temp_dir() . '/sptc-accounts-' . bin2hex(random_bytes(8));
-    mkdir($root, 0700, true);
-    try {
-        $config = new Config($root);
-        $_ENV['APP_MODE'] = 'production';
-        expect(CustomerAccounts::enabled($config))->toBeFalse();
-        $_ENV['CUSTOMER_ACCOUNTS'] = 'true';
-        expect(CustomerAccounts::enabled($config))->toBeTrue()
-            // Changing customer details needs its own switch.
-            ->and(CustomerAccounts::profileEdit($config))->toBeFalse();
-        $_ENV['CUSTOMER_PROFILE_EDIT'] = 'true';
-        expect(CustomerAccounts::profileEdit($config))->toBeTrue();
-        $_ENV['CUSTOMER_ACCOUNTS'] = 'false';
-        expect(CustomerAccounts::profileEdit($config))->toBeFalse();
-        unset($_ENV['CUSTOMER_PROFILE_EDIT']);
-        $_ENV['APP_MODE'] = 'demo';
-        unset($_ENV['CUSTOMER_ACCOUNTS']);
-        expect(CustomerAccounts::enabled($config))->toBeTrue();
-    } finally {
-        rmdir($root);
-    }
-});
+beforeEach(function () { clearShopMode(); });
+afterEach(function () { clearShopMode(); });
 
 it('signs a customer in by user name or customer code with the exact password', function () {
     [$db] = testShop();
@@ -200,13 +173,13 @@ it('turns the cart into one order with its delivery details', function () {
     $cart->replace('C-1', ['1' => 2, '2' => 3]);
     $expected = [1 => ['qty' => 2, 'price' => '120.5'], 2 => ['qty' => 3, 'price' => '35.25']];
 
-    $placed = $orders->place('C-1', $expected, testDelivery('M'));
+    $placed = $orders->place('C-1', $expected, testDelivery());
 
     $number = 'ORD' . ShopClock::thaiYear() . '000001';
     expect($placed)->toBe(['id' => $number, 'total' => '346.75'])
         ->and($cart->lines('C-1'))->toBe([])
         // The same request again finds an empty cart.
-        ->and(shopError(fn () => $orders->place('C-1', $expected, testDelivery('M'))))->toBe('cart_changed')
+        ->and(shopError(fn () => $orders->place('C-1', $expected, testDelivery())))->toBe('cart_changed')
         ->and((int) $db->query('SELECT COUNT(*) FROM Fnt_Header_online')->fetchColumn())->toBe(1)
         ->and((int) $db->query('SELECT PB_RUN_NO FROM PBM_CTRL')->fetchColumn())->toBe(2);
 
@@ -222,7 +195,7 @@ it('turns the cart into one order with its delivery details', function () {
 it('refuses an order when the cart or a price no longer matches what the customer saw', function () {
     [$db, $cart, $orders] = testShop();
     $cart->replace('C-1', ['1' => 2]);
-    $place = fn (array $expected) => shopError(fn () => $orders->place('C-1', $expected, testDelivery('T')));
+    $place = fn (array $expected) => shopError(fn () => $orders->place('C-1', $expected, testDelivery()));
 
     expect($place([1 => ['qty' => 1, 'price' => '120.50']]))->toBe('cart_changed')
         ->and($place([2 => ['qty' => 2, 'price' => '35.25']]))->toBe('cart_changed')
@@ -240,45 +213,50 @@ it('moves past order numbers already used and restarts the counter in a new year
     $db->exec("UPDATE PBM_CTRL SET PB_RUN_NO = 5, PB_RUN_YR = '{$year}'");
     $db->exec("INSERT INTO Fnt_Detail_online (Branch_Id, Fn_Doc_No, Customer_Id, Trade_Id, Qty) VALUES ('001', 'ORD{$year}001364', 'C-9', 'X', 1)");
     $cart->replace('C-1', ['2' => 1]);
-    expect($orders->place('C-1', [2 => ['qty' => 1, 'price' => '35.25']], testDelivery('T'))['id'])->toBe("ORD{$year}001365");
+    expect($orders->place('C-1', [2 => ['qty' => 1, 'price' => '35.25']], testDelivery())['id'])->toBe("ORD{$year}001365");
 
     $db->exec("DELETE FROM Fnt_Detail_online; DELETE FROM Fnt_Header_online; UPDATE PBM_CTRL SET PB_RUN_NO = 900, PB_RUN_YR = '00'");
     $cart->replace('C-1', ['2' => 1]);
-    expect($orders->place('C-1', [2 => ['qty' => 1, 'price' => '35.25']], testDelivery('T'))['id'])->toBe("ORD{$year}000001");
+    expect($orders->place('C-1', [2 => ['qty' => 1, 'price' => '35.25']], testDelivery())['id'])->toBe("ORD{$year}000001");
 
     $db->exec('DELETE FROM PBM_CTRL');
     $cart->replace('C-1', ['2' => 1]);
-    expect(shopError(fn () => $orders->place('C-1', [2 => ['qty' => 1, 'price' => '35.25']], testDelivery('T'))))->toBe('order_number_unavailable')
+    expect(shopError(fn () => $orders->place('C-1', [2 => ['qty' => 1, 'price' => '35.25']], testDelivery())))->toBe('order_number_unavailable')
         ->and($cart->lines('C-1'))->toHaveCount(1);
 });
 
 it('shows each customer only their own orders', function () {
-    [, $cart, $orders] = testShop();
+    [$db, $cart, $orders] = testShop();
     $cart->replace('C-1', ['1' => 1]);
     $cart->replace('C-2', ['2' => 2]);
-    $mine = $orders->place('C-1', [1 => ['qty' => 1, 'price' => '120.50']], testDelivery('T'));
-    $theirs = $orders->place('C-2', [2 => ['qty' => 2, 'price' => '35.25']], testDelivery('M'));
+    $mine = $orders->place('C-1', [1 => ['qty' => 1, 'price' => '120.50']], testDelivery());
+    $theirs = $orders->place('C-2', [2 => ['qty' => 2, 'price' => '35.25']], testDelivery());
     $cart->replace('C-1', ['2' => 1]);
 
     expect(array_column($orders->history('C-1'), 'id'))->toBe([$mine['id']])
-        ->and($orders->history('C-1')[0])->toMatchArray(['statusName' => 'รอชำระ', 'itemCount' => 1, 'firstItem' => 'ค้อน', 'total' => '120.50', 'shipTo' => 'ผู้รับ'])
+        ->and($orders->history('C-1')[0])->toMatchArray(['statusName' => 'กำลังดำเนินการ', 'itemCount' => 1, 'firstItem' => 'ค้อน', 'total' => '120.50', 'shipTo' => 'ผู้รับ'])
         ->and($orders->find('C-1', $theirs['id']))->toBeNull()
         ->and($orders->find('C-1', 'ORDautorun'))->toBeNull();
+
+    // Doc_Sts alone carries the state of an order: no way to pay is written.
+    $row = $db->query("SELECT h.Doc_Sts, h.Doc_Sts_Name, h.money_sts, h.money_sts_name, c.Sts
+        FROM Fnt_Header_online h JOIN Customer_online c ON c.Fn_Doc_No = h.Fn_Doc_No WHERE h.Fn_Doc_No = '{$mine['id']}'")->fetch(PDO::FETCH_ASSOC);
+    expect($row)->toBe(['Doc_Sts' => '0', 'Doc_Sts_Name' => 'กำลังดำเนินการ', 'money_sts' => '', 'money_sts_name' => '', 'Sts' => '']);
 });
 
 it('names order statuses', function () {
-    expect(OrderStatus::label('1', 'T', ''))->toBe('รอชำระ')
-        ->and(OrderStatus::label('1', 'M', ''))->toBe('กำลังดำเนินการ')
-        ->and(OrderStatus::label('0', 'T', ''))->toBe('กำลังดำเนินการ')
-        ->and(OrderStatus::label('2', 'T', ''))->toBe('ส่งเตรียมใบเสร็จ')
-        ->and(OrderStatus::label('3', 'M', ''))->toBe('ออกใบเสร็จแล้ว')
-        ->and(OrderStatus::label('4', 'T', ''))->toBe('ยกเลิก')
-        ->and(OrderStatus::label('9', 'T', 'จัดส่งแล้ว'))->toBe('จัดส่งแล้ว');
+    // Nothing waits for payment: an order another program marked so is in progress.
+    expect(OrderStatus::label('1', 'รอชำระ'))->toBe('กำลังดำเนินการ')
+        ->and(OrderStatus::label('0', ''))->toBe('กำลังดำเนินการ')
+        ->and(OrderStatus::label('2', ''))->toBe('ส่งเตรียมใบเสร็จ')
+        ->and(OrderStatus::label('3', ''))->toBe('ออกใบเสร็จแล้ว')
+        ->and(OrderStatus::label('4', ''))->toBe('ยกเลิก')
+        ->and(OrderStatus::label('9', 'จัดส่งแล้ว'))->toBe('จัดส่งแล้ว');
 });
 
 it('accepts only well formed cart and order requests', function () {
     $line = ['id' => 'P-1', 'qty' => 2, 'price' => '10.00'];
-    $order = ['paymentMethod' => 'M', 'name' => ' ผู้รับ ', 'tel' => '000', 'address' => "บรรทัด 1\r\nบรรทัด 2", 'items' => [$line]];
+    $order = ['name' => ' ผู้รับ ', 'tel' => '000', 'address' => "บรรทัด 1\r\nบรรทัด 2", 'items' => [$line]];
 
     expect(ShopInput::cart(['items' => [$line]]))->toBe(['P-1' => 2])
         ->and(ShopInput::cart(['items' => []]))->toBe([])
@@ -287,7 +265,7 @@ it('accepts only well formed cart and order requests', function () {
         ['items' => [['id' => 'P-1', 'qty' => '2']]], ['items' => [['id' => '', 'qty' => 1]]], ['items' => array_fill(0, 101, $line)]] as $body) {
         expect(ShopInput::cart($body))->toBeNull();
     }
-    foreach (['paymentMethod' => 'X', 'name' => '  ', 'tel' => '', 'address' => str_repeat('ก', 256), 'zip' => '123456', 'remark' => str_repeat('ก', 151),
+    foreach (['name' => '  ', 'tel' => '', 'address' => str_repeat('ก', 256), 'zip' => '123456', 'remark' => str_repeat('ก', 151),
         'email' => "a\nb", 'items' => []] as $key => $bad) {
         expect(ShopInput::order([...$order, $key => $bad]))->toBeNull();
     }
@@ -349,8 +327,8 @@ it('puts the price of the level in the cart and in the order, and refuses the pr
     $orders = new OrderRepository($db, $products, $cart, true, '001');
     $cart->replace('C-2', ['1' => 1]);
     // The wholesale customer saw 100.00; the retail price of 120.50 is not what the server has for this customer.
-    expect(shopError(fn () => $orders->place('C-2', [1 => ['qty' => 1, 'price' => '120.50']], testDelivery('T'))))->toBe('price_changed');
-    $placed = $orders->place('C-2', [1 => ['qty' => 1, 'price' => '100.00']], testDelivery('T'));
+    expect(shopError(fn () => $orders->place('C-2', [1 => ['qty' => 1, 'price' => '120.50']], testDelivery())))->toBe('price_changed');
+    $placed = $orders->place('C-2', [1 => ['qty' => 1, 'price' => '100.00']], testDelivery());
     expect($placed['total'])->toBe('100.00')
         ->and($orders->find('C-2', $placed['id'])['items'][0]['price'])->toBe('100.00');
 });

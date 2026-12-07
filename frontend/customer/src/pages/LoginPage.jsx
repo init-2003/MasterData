@@ -6,6 +6,7 @@ import { LineField } from '../components/common/LineField.jsx';
 import { Loader } from '../components/common/Loader.jsx';
 import { LogoRows } from '../components/common/LogoRows.jsx';
 import { LanguageSwitch } from '../components/common/LanguageSwitch.jsx';
+import { StoreFooter } from '../layouts/StoreFooter.jsx';
 import { t } from '../i18n/index.js';
 
 // Only the name is remembered, never the password.
@@ -131,6 +132,7 @@ export function LoginPage({ demo = false, expired = false, onLogin }) {
         </div>
       </div>
     </main>
+    <StoreFooter guest />
     {state.busy && <div className="loading-screen login-loading" role="status">
       <Loader silent />
       <span className="sr-only">{translate('login.busy')}</span>

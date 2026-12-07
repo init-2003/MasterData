@@ -12,11 +12,11 @@
 | ส่วน | ทำอะไรได้ |
 | --- | --- |
 | **Admin Console** (ต้อง Login) | ดูและค้นหาสินค้า แก้ราคาขาย รายละเอียดสินค้า สรุปรายละเอียดสินค้า และรูปสินค้า 2 ช่อง จัดการภาพเว็บไซต์ 4 เมนู |
-| **หน้าลูกค้า** | ภาพสไลด์ โปรโมชัน แถวสินค้าตามประเภท และแคตตาล็อกสินค้าพร้อมราคาและรายละเอียด เมื่อเปิดระบบสมาชิกต้อง Login ก่อน และใช้ตะกร้า สั่งซื้อ ดูประวัติคำสั่งซื้อ และดูหน้าบัญชีได้ |
+| **หน้าลูกค้า** | ภาพสไลด์ โปรโมชัน แถวสินค้าตามประเภท และแคตตาล็อกสินค้าพร้อมราคาและรายละเอียด ต้อง Login ก่อน และใช้ตะกร้า สั่งซื้อ ดูประวัติคำสั่งซื้อ แก้ที่อยู่จัดส่ง และดูหน้าบัญชีได้ |
 
 - การแก้ข้อมูลชนิดอื่น การแก้โครงสร้างฐานข้อมูล หรือการเพิ่มโมดูล ต้องมีคำขอโดยตรง
-- ระบบสมาชิกของหน้าลูกค้าเปิดปิดด้วย `CUSTOMER_ACCOUNTS` ใน `.env` ปิดเป็นค่าเริ่มต้นบนฐานจริง และเปิดในโหมด demo ตอนปิด หน้าลูกค้าเป็นแคตตาล็อกสาธารณะ
-- ราคาที่ลูกค้าเห็น ใส่ตะกร้า และสั่งซื้อ ตามระดับของลูกค้าที่ Login: `Customer_Lavel` 1–4 ใช้ `Sale_Price1`–`Sale_Price4` ตามลำดับ ระดับอื่นหรือไม่ได้ Login (รวมตอนปิดระบบสมาชิก) ใช้ระดับ 1 ระดับถูกอ่านจากฐานทุกคำขอ (`CustomerPriceLevel`) ไม่รับจากคำขอ ถ้าราคาของระดับนั้นว่างหรือเป็น 0 ถือว่ายังไม่มีราคาและสั่งไม่ได้ ไม่ถอยไปใช้ราคาปลีก Admin ดูและแก้ `Sale_Price1`–`Sale_Price4` ได้ในแผงรายละเอียดสินค้า (ระดับ 2–4 เว้นว่างเพื่อไม่ตั้งราคาได้ ต้องรัน `database/grant-price-update.sql` ที่เพิ่มคอลัมน์ 2–4 บนฐานจริง) ยังไม่มีการแนบสลิป มัดจำ หรือไฟล์ PDF จากเซิร์ฟเวอร์ (ใบสั่งซื้อพิมพ์หรือบันทึกเป็น PDF ผ่านเบราว์เซอร์ที่หน้ารายละเอียดคำสั่งซื้อ)
+- ระบบสมาชิกของหน้าลูกค้าเปิดใช้ตลอด ไม่มีค่าตั้งให้ปิด และไม่มีแคตตาล็อกสาธารณะ
+- ราคาที่ลูกค้าเห็น ใส่ตะกร้า และสั่งซื้อ ตามระดับของลูกค้าที่ Login: `Customer_Lavel` 1–4 ใช้ `Sale_Price1`–`Sale_Price4` ตามลำดับ ระดับอื่นหรือไม่ได้ Login ใช้ระดับ 1 ระดับถูกอ่านจากฐานทุกคำขอ (`CustomerPriceLevel`) ไม่รับจากคำขอ ถ้าราคาของระดับนั้นว่างหรือเป็น 0 ถือว่ายังไม่มีราคาและสั่งไม่ได้ ไม่ถอยไปใช้ราคาปลีก Admin ดูและแก้ `Sale_Price1`–`Sale_Price4` ได้ในแผงรายละเอียดสินค้า (ระดับ 2–4 เว้นว่างเพื่อไม่ตั้งราคาได้ ต้องรัน `database/grant-price-update.sql` ที่เพิ่มคอลัมน์ 2–4 บนฐานจริง) ยังไม่มีการแนบสลิป มัดจำ หรือไฟล์ PDF จากเซิร์ฟเวอร์ (ใบสั่งซื้อพิมพ์หรือบันทึกเป็น PDF ผ่านเบราว์เซอร์ที่หน้ารายละเอียดคำสั่งซื้อ)
 
 ## โครงสร้าง
 
@@ -62,13 +62,13 @@ public/admin/, public/customer/   ผลลัพธ์ build + web.config แ�
 
 | ตำแหน่ง | หน้าที่ |
 | --- | --- |
-| `Root.jsx` | อ่าน session แล้วเลือกว่าจะแสดงร้านสาธารณะ หน้า Login หรือร้านของลูกค้าที่เข้าสู่ระบบ และจัดการที่อยู่ `/login/` |
+| `Root.jsx` | อ่าน session แล้วเลือกว่าจะแสดงหน้า Login หรือร้านของลูกค้าที่เข้าสู่ระบบ และจัดการที่อยู่ `/login/` |
 | `App.jsx` | ข้อมูลหน้าร้านผ่าน `use-storefront.js` (โหลดครั้งแรกหนึ่งครั้ง แล้วถามซ้ำเฉพาะตอนอยู่หน้าแรกทุก 60 วินาทีพร้อม jitter ค่าตั้ง `storefrontRefreshMs`/`storefrontJitterMs` หยุดเมื่อออฟไลน์/ซ่อนแท็บ โหลดทันทีเมื่อกลับมาหน้าแรก กลับมาดูหน้า หรือกลับมาออนไลน์ และแชร์ผลข้ามแท็บผ่าน `BroadcastChannel`) การโหลดรายการสินค้า การเลื่อนและ Focus ชื่อแท็บ แล้วประกอบหัวเว็บกับหน้าจาก `AppRoutes` |
 | `routes/AppRoutes.jsx` | เลือกหน้าที่แสดงตามมุมมอง หน้าบัญชีครอบด้วย `AccountLayout` |
 | `routes/route.js`, `routes/use-route.js` | แปลงที่อยู่ของแต่ละหน้าเป็นมุมมองและกลับกัน ผ่าน History API คืนตำแหน่งเลื่อนตอนย้อนกลับ ไม่มีไลบรารี router |
 | `pages/` | `HomePage`, `ProductListPage`, `ProductPage` (รายละเอียดสินค้า โหลดข้อมูลสินค้าเอง), `CartPage`, `CheckoutPage`, `OrdersPage`, `OrderPage` (หน้าหลังกดสั่ง เต็มหน้าไม่มีเมนูบัญชี), `HistoryOrderPage` (รายละเอียดจากประวัติ), `AccountPage`, `AddressPage`, `LoginPage` |
-| `layouts/` | `StoreFooter` (ส่วนท้ายของทุกหน้ายกเว้นหน้าสั่งซื้อ), `StoreHeader` (แถบข้อความ ค้นหา และโลโก้), `CategoryNav` (แถบหมวดหมู่บนเดสก์ท็อป), `CategoryDrawer` (ปุ่มและ sidebar ประเภทสินค้าบนมือถือ), `HeaderActions` (ปุ่มบัญชีและตะกร้า หรือปุ่มที่ยังไม่เปิดให้ใช้งานเมื่อปิดระบบสมาชิก), `AccountDropdown`, `CartDropdown` (ตะกร้าแบบย่อบนหัวเว็บ), `AccountLayout`, `CheckoutHeader` (หัวเว็บของหน้าสั่งซื้อ) |
-| `components/` | `order/` มี `OrderList` (ตารางรายการ), `OrderDone` (เนื้อหาหน้าหลังกดสั่ง) และ `OrderView` (หน้ารายละเอียด) แยกตามหมวด: `search/` (`SearchPanel` ผลค้นหาระหว่างพิมพ์), `common/` (`RouteLink`, `ImageLink`, `Rail`, `BackToTop`, `Toast`, `Breadcrumb`, `Loading`, `Loader` ภาพตอนโหลด, `LineField` ช่องกรอกแบบเส้นใต้), `home/` (ภาพสไลด์ โปรโมชัน `WelcomePopup`), `product/` (การ์ด รูป แถวสินค้า `ProductInfo` (ส่วนรายละเอียดและปุ่มตะกร้าในหน้าสินค้า) `ProductTabs` (รายละเอียดใต้สินค้า) `ImageViewer` (ดูรูปสินค้าขนาดใหญ่)), `cart/` (`AddedToCartDialog` ป๊อปอัปหลังเพิ่มลงตะกร้า, `QuantityStepper` ตัวปรับจำนวนที่ใช้ร่วมกับหน้าตะกร้า, `ConfirmRemove`), `order/`, `account/` |
+| `layouts/` | `StoreFooter` (ส่วนท้ายของทุกหน้า ยกเว้นหน้าสั่งซื้อ), `StoreHeader` (แถบข้อความ ค้นหา และโลโก้), `CategoryNav` (แถบหมวดหมู่บนเดสก์ท็อป), `CategoryDrawer` (ปุ่มและ sidebar ประเภทสินค้าบนมือถือ), `HeaderActions` (ปุ่มบัญชีและตะกร้า), `AccountDropdown`, `CartDropdown` (ตะกร้าแบบย่อบนหัวเว็บ), `AccountLayout`, `CheckoutHeader` (หัวเว็บของหน้าสั่งซื้อ) |
+| `components/` | `order/` มี `OrderList` (ตารางรายการ), `OrderDone` (เนื้อหาหน้าหลังกดสั่ง) `OrderView` (หน้ารายละเอียด) และ `CheckoutArt` (ภาพประกอบการจัดส่งในหน้าสั่งซื้อ ภาพวิธีชำระเงินในไฟล์นี้เก็บไว้แต่ไม่ได้ใช้) แยกตามหมวด: `search/` (`SearchPanel` ผลค้นหาระหว่างพิมพ์), `common/` (`RouteLink`, `ImageLink`, `Rail`, `BackToTop`, `Toast`, `Breadcrumb`, `Loading`, `Loader` ภาพตอนโหลด, `LineField` ช่องกรอกแบบเส้นใต้), `home/` (ภาพสไลด์ โปรโมชัน `WelcomePopup`), `product/` (การ์ด รูป แถวสินค้า `ProductInfo` (ส่วนรายละเอียดและปุ่มตะกร้าในหน้าสินค้า) `ProductTabs` (รายละเอียดใต้สินค้า) `ImageViewer` (ดูรูปสินค้าขนาดใหญ่)), `cart/` (`AddedToCartDialog` ป๊อปอัปหลังเพิ่มลงตะกร้า, `QuantityStepper` ตัวปรับจำนวนที่ใช้ร่วมกับหน้าตะกร้า, `ConfirmRemove`), `order/`, `account/` |
 | `services/` | `api.js` (คำขอ API ส่ง cookie และ `X-CSRF-Token` แจ้ง `Root` เมื่อได้ `login_required`), `use-storefront.js` (โหลดและซิงก์ข้อมูลหน้าร้านเฉพาะหน้าแรกและข้ามแท็บ), `use-customer-data.js`, `use-notice.js`, `use-dismiss.js` (ปิดเมนูเลื่อนลง), `use-hover-open.js` (เปิดเมนูเมื่อเอาเมาส์ไปชี้ ใช้กับ All Categories, บัญชี, ตะกร้า และปุ่มภาษา), `use-fading-dialog.js` (กล่องที่จางหายก่อนปิด), `use-hide-on-scroll.js` (ซ่อนหัวเว็บตอนเลื่อนลง) |
 | `store/cart-store.js` | ตะกร้าในเบราว์เซอร์ บันทึกทั้งตะกร้าหลังหยุดแก้ 250ms ทีละคำขอพร้อมส่ง `expectedRevision` เก็บสำเนาใน `localStorage` คีย์ `sptc.cart.<รหัสลูกค้า>` (และ `.rev`) ซิงก์ข้ามแท็บผ่าน `storage` event และโหลดใหม่เมื่อกลับมาเปิดแท็บ |
 | `i18n/` | ข้อความหน้าเว็บลูกค้า 2 ภาษา: `th.json`, `en.json` และ `index.js` (ตั้ง `i18next` เลือกภาษาแรกจากที่เคยเลือกใน `localStorage` คีย์ `sptc.lang` แล้วจากภาษาเบราว์เซอร์ ถ้าไม่ใช่ไทยหรืออังกฤษใช้ไทย) ข้อความในหน้าจอใช้ `useTranslation()` ส่วนโค้ดที่ไม่ใช่คอมโพเนนต์ใช้ `t` จาก `i18n/index.js` เพิ่มคำใหม่ต้องเพิ่มทั้ง 2 ไฟล์ (เทสต์ `i18n.test.jsx` ตรวจว่าคีย์ตรงกัน) ข้อมูลจากฐานข้อมูล (ชื่อสินค้า ประเภท หน่วย แบรนด์ คำอธิบาย) ไม่แปล |
@@ -128,32 +128,30 @@ path ขึ้นต้นตาม `APP_BASE_PATH` ถ้ามีการต�
 
 ### ลูกค้า: `/customer/<action>`
 
-เมื่อปิดระบบสมาชิก แคตตาล็อก 4 action ด้านล่างเปิดสาธารณะ `session` ตอบ `enabled: false` และ action อื่นได้ `404` `accounts_disabled`
-
-เมื่อเปิดระบบสมาชิก ทุก action ยกเว้น `session`, `login`, `logout` ต้องเข้าสู่ระบบ (`401` `login_required`) รวมแคตตาล็อก และทุก `POST` ต้องส่ง `X-CSRF-Token` กติกานี้อยู่ที่ `Api::guardCustomer` รหัสลูกค้ามาจาก session เท่านั้น ห้ามรับจากคำขอ
+ทุก action ยกเว้น `session`, `login`, `logout` ต้องเข้าสู่ระบบ (`401` `login_required`) รวมแคตตาล็อก และทุก `POST` ต้องส่ง `X-CSRF-Token` กติกานี้อยู่ที่ `Api::guardCustomer` รหัสลูกค้ามาจาก session เท่านั้น ห้ามรับจากคำขอ
 
 | `GET` แคตตาล็อก | การทำงาน |
 | --- | --- |
-| `storefront` | `carousel`, `promoBanner`, `promoSale` เฉพาะรายการที่เปิดการแสดง และ `company` (`name, address, taxId, phone` จาก `COMPANY_*` ใน `.env` ผ่าน `CompanyInfo` เป็น `null` ถ้าไม่ได้ตั้งสักตัว ใช้ที่ส่วนท้ายของหน้า) กับ `promoLevel` เฉพาะรายการที่เปิดการแสดงของระดับลูกค้าที่ Login (`Customer_Lavel` ตรงกับระดับของภาพ) ไม่ได้ Login หรือปิดระบบสมาชิกได้ลิสต์ว่าง แต่ละรายการมี `linkUrl` เป็นลิงก์เว็บ หรือ `null` ฝั่งเซิร์ฟเวอร์มี `StorefrontCache` (TTL จาก `STOREFRONT_CACHE_TTL` ค่าเริ่มต้น 30 วินาที และล้างทันทีเมื่อ Admin แก้ไขภาพเว็บไซต์) และตอบ `Cache-Control: private, no-cache` + `ETag` (`304` เมื่อไม่เปลี่ยน) |
+| `storefront` | `carousel`, `promoBanner`, `promoSale` เฉพาะรายการที่เปิดการแสดง และ `company` (`name, address, taxId, phone` จาก `COMPANY_*` ใน `.env` ผ่าน `CompanyInfo` เป็น `null` ถ้าไม่ได้ตั้งสักตัว ใช้ที่ส่วนท้ายของหน้า) กับ `promoLevel` เฉพาะรายการที่เปิดการแสดงของระดับลูกค้าที่ Login (`Customer_Lavel` ตรงกับระดับของภาพ) ไม่ได้ Login ได้ลิสต์ว่าง แต่ละรายการมี `linkUrl` เป็นลิงก์เว็บ หรือ `null` ฝั่งเซิร์ฟเวอร์มี `StorefrontCache` (TTL จาก `STOREFRONT_CACHE_TTL` ค่าเริ่มต้น 30 วินาที และล้างทันทีเมื่อ Admin แก้ไขภาพเว็บไซต์) และตอบ `Cache-Control: private, no-cache` + `ETag` (`304` เมื่อไม่เปลี่ยน) |
 | `catalog` | `q`, `type`, `unit`, `page`, `pageSize` (ค่าเริ่มต้น 24 สูงสุด 60) และตัวเลือก `sort=images-first` (สินค้าที่บันทึกรูปไว้ขึ้นก่อน) กับ `excludeLowPrice=1` (ตัดราคาไม่เกิน 1 บาท มีผลกับ `total` ด้วย) ค่าอื่นได้ `422` แต่ละรายการมี `brand` ด้วย |
 | `catalog/filters` | ประเภท (`types`), จำนวนสินค้าต่อประเภท (`typeCounts`), จำนวนสินค้าทั้งหมด (`totalProducts`) และหน่วย (`units`) |
 | `catalog/item` | รายละเอียดสินค้า (`id`) รวมแบรนด์ (`brand`) คำอธิบายและรูป |
 
 | Method และ action สมาชิก | การทำงาน |
 | --- | --- |
-| `GET session` | `{ enabled, customer: { id, name } หรือ null, csrf, demo }` |
+| `GET session` | `{ customer: { id, name } หรือ null, csrf, demo }` |
 | `POST login`, `logout` | JSON `{ username, password }` คืน session ชุดใหม่ |
-| `GET account` | ข้อมูลของลูกค้าที่เข้าสู่ระบบ: ข้อมูลจัดส่ง `name, tel, address, zip, email` และ `customerId, businessName, contact, fax, tax, branch, type, revision, editable` |
-| `POST save-address` | JSON `{ revision, name, tel, address, zip }` บันทึกลง `Customer_Contact`, `Customer_Tel`, `Customer_Address`, `Customer_Zip` เท่านั้น ที่อยู่ถูกรวมเป็นบรรทัดเดียว ปิดอยู่ได้ `403` `profile_edit_disabled` ข้อมูลถูกแก้ก่อนได้ `409` `profile_changed` |
+| `GET account` | ข้อมูลของลูกค้าที่เข้าสู่ระบบ: ข้อมูลจัดส่ง `name, tel, address, zip, email` และ `customerId, businessName, contact, fax, tax, branch, type, revision` |
+| `POST save-address` | JSON `{ revision, name, tel, address, zip }` บันทึกลง `Customer_Contact`, `Customer_Tel`, `Customer_Address`, `Customer_Zip` เท่านั้น (เรียกจากหน้าที่อยู่จัดส่ง และจากหน้าสั่งซื้อเมื่อลูกค้าติ๊กบันทึกที่อยู่) ที่อยู่ถูกรวมเป็นบรรทัดเดียว ข้อมูลถูกแก้ก่อนได้ `409` `profile_changed` |
 | `GET cart` | `{ items: [{ id, name, brand, category, unit, price, qty, image, orderable }], total, revision }` |
 | `POST save-cart` | JSON `{ items: [{ id, qty }], expectedRevision? }` แทนที่ทั้งตะกร้า ไม่เกิน 100 รายการ จำนวน 1–999 ถ้าส่ง `expectedRevision` แล้วไม่ตรงกับตะกร้าปัจจุบันในฐานจะได้ `409` `cart_changed` |
-| `POST place-order` | `{ paymentMethod: "M" หรือ "T", name, tel, address, zip, email, remark, items: [{ id, qty, price }] }` คืน `{ id, total }` |
-| `GET orders` | คำสั่งซื้อของตัวเองล่าสุดไม่เกิน 50 รายการ แต่ละรายการมี `id, date, status, statusName, payment, total, itemCount, firstItem` และ `shipTo` (ชื่อผู้รับจาก `Customer_online`) ใช้แสดงตารางในหน้าคำสั่งซื้อของฉัน ไม่ส่งบรรทัดสินค้า |
+| `POST place-order` | `{ name, tel, address, zip, email, remark, items: [{ id, qty, price }] }` คืน `{ id, total }` ไม่มีการเลือกวิธีชำระเงิน |
+| `GET orders` | คำสั่งซื้อของตัวเองล่าสุดไม่เกิน 50 รายการ แต่ละรายการมี `id, date, status, statusName, total, itemCount, firstItem` และ `shipTo` (ชื่อผู้รับจาก `Customer_online`) ใช้แสดงตารางในหน้าคำสั่งซื้อของฉัน ไม่ส่งบรรทัดสินค้า |
 | `GET order` | รายละเอียดคำสั่งซื้อ (`id`) ทุกบรรทัดมี `image` เหมือนตะกร้า และ `company` (`name, address, taxId, phone` จาก `COMPANY_NAME`, `COMPANY_ADDRESS`, `COMPANY_TAX_ID`, `COMPANY_PHONE` ใน `.env` เป็น `null` ถ้าไม่ได้ตั้งสักตัว) สำหรับใบสั่งซื้อที่พิมพ์ ของคนอื่นได้ `404` `order_not_found` |
 
 รหัสผิดพลาดของตะกร้าและคำสั่งซื้อ: `product_unavailable`, `cart_changed`, `price_changed`, `cart_busy` (`409`), `order_number_unavailable` (`503`) `place-order` ต้องส่งรายการตรงกับตะกร้าบนเซิร์ฟเวอร์และราคาตรงกับฐาน คำขอซ้ำจะได้ `cart_changed` เพราะตะกร้าถูกใช้ไปแล้ว ห้ามเอาการตรวจนี้ออก ชื่อและราคาสินค้าที่บันทึกมาจากฐานเท่านั้น
 
-ข้อมูลแคตตาล็อกถือว่าใครก็อ่านได้ (เพราะระบบสมาชิกอาจปิดอยู่) ก่อนเพิ่ม field ให้ตรวจว่าเปิดเผยได้ ห้ามส่ง `Cost_Price`, `Commission` และ `Sale_Price5` ส่วน `Sale_Price2`–`Sale_Price4` ส่งได้เฉพาะเป็น `price` ของลูกค้าที่ Login ซึ่งอยู่ระดับนั้น ห้ามส่งราคาของระดับอื่น
+ข้อมูลแคตตาล็อกลูกค้าทุกคนอ่านได้ ก่อนเพิ่ม field ให้ตรวจว่าเปิดเผยได้ ห้ามส่ง `Cost_Price`, `Commission` และ `Sale_Price5` ส่วน `Sale_Price2`–`Sale_Price4` ส่งได้เฉพาะเป็น `price` ของลูกค้าที่ Login ซึ่งอยู่ระดับนั้น ห้ามส่งราคาของระดับอื่น
 
 ### รูปสาธารณะ (ไม่ใช้ session)
 
@@ -175,8 +173,8 @@ path ขึ้นต้นตาม `APP_BASE_PATH` ถ้ามีการต�
 
 - ลูกค้า Login ด้วย `Cus_User` หรือ `Customer_Id` คู่กับ `Cus_SPass` ใน `dbo.Customer` รหัสผ่านต้องตรงทุกตัวอักษร (`hash_equals`) ถ้าชื่อตรง `Cus_User` ของคนหนึ่งและรหัสลูกค้าของอีกคน ให้ใช้ `Cus_User` ก่อน ตัวนับจำกัดความถี่แยกจากฝั่ง admin
 - cookie ของลูกค้าชื่อ `SPTCSHOP` เป็น HttpOnly จำกัดที่ path `/customer` เปลี่ยน Session ID เมื่อ Login และ Logout และหมดอายุเมื่อไม่ใช้งาน 8 ชั่วโมง
-- รูปสาธารณะยังเปิดได้โดยไม่ต้อง Login แม้เปิดระบบสมาชิก
-- การแก้ที่อยู่เปิดด้วย `CUSTOMER_PROFILE_EDIT` (ต้องเปิดระบบสมาชิกด้วย) ปิดเป็นค่าเริ่มต้นบนฐานจริง และเปิดในโหมด demo ห้ามให้ลูกค้าแก้ `Customer_Name` ข้อมูลภาษี ระดับลูกค้า หรือรหัสผ่านผ่าน action นี้
+- รูปสาธารณะเปิดได้โดยไม่ต้อง Login
+- การแก้ที่อยู่เขียนทับข้อมูลใน `dbo.Customer` ที่โปรแกรมอื่นใช้ ห้ามให้ลูกค้าแก้ `Customer_Name` ข้อมูลภาษี ระดับลูกค้า หรือรหัสผ่านผ่าน action นี้
 
 ## ฐานข้อมูล
 
@@ -187,7 +185,7 @@ path ขึ้นต้นตาม `APP_BASE_PATH` ถ้ามีการต�
 | `dbo.Trade` | สินค้า: `Trade_Id` (คีย์และรหัส), `Trade_Name`, `Brand_NAME` (แบรนด์ ส่งให้แคตตาล็อกลูกค้า ตั้งคอลัมน์ด้วย `DB_PRODUCT_BRAND`), `Type_Name`, `Unit_Name`, `Sale_Price1`–`Sale_Price4`, `Trade_Note`, `Trade_Note_Sort` (สรุปรายละเอียดสินค้า), `Trade_Image1`, `Trade_Image2` การจับคู่คอลัมน์หลักตั้งใน `.env` |
 | `dbo.Type`, `dbo.Unit` | ตัวเลือกกรอง |
 | `dbo.System_Access` | บัญชี admin |
-| `dbo.Customer` | อ่าน `Customer_Lavel` (รหัสระดับ) และ `Customer_Type` (ชื่อระดับ) สำหรับเมนูโปรโมชันตามระดับ และอ่านบัญชี ข้อมูลติดต่อ และข้อมูลภาษีของลูกค้า เขียนเฉพาะ 4 คอลัมน์จัดส่งผ่าน `save-address` เมื่อเปิดไว้ |
+| `dbo.Customer` | อ่าน `Customer_Lavel` (รหัสระดับ) และ `Customer_Type` (ชื่อระดับ) สำหรับเมนูโปรโมชันตามระดับ และอ่านบัญชี ข้อมูลติดต่อ และข้อมูลภาษีของลูกค้า เขียนเฉพาะ 4 คอลัมน์จัดส่งผ่าน `save-address` |
 | `dbo.Fnt_Detail_online` | บรรทัดสินค้าของคำสั่งซื้อ และตะกร้า |
 | `dbo.Fnt_Header_online` | หัวคำสั่งซื้อ |
 | `dbo.Customer_online` | ข้อมูลจัดส่งของแต่ละคำสั่งซื้อ |
@@ -214,10 +212,11 @@ path ขึ้นต้นตาม `APP_BASE_PATH` ถ้ามีการต�
   - ตะกร้าคือบรรทัดใน `Fnt_Detail_online` ที่ `Fn_Doc_No = 'ORDautorun'` แยกตาม `Customer_Id` และ `Branch_Id` ไม่มีหัวเอกสาร บรรทัดของสินค้าที่ไม่มีในตารางสินค้าไม่แสดง ไม่แก้ และไม่ลบ เพราะอาจเป็นของโปรแกรมอื่น
   - การบันทึกตะกร้าและสั่งซื้อล็อกต่อลูกค้าด้วย `sp_getapplock` ใน transaction ไม่ใช้ table lock
   - เลขคำสั่งซื้อคือ `ORD` + ปี พ.ศ. 2 หลัก + 6 หลัก อ่านจาก `PBM_CTRL` พร้อมล็อกแถว และข้ามเลขที่ใช้แล้วในตารางหัวและบรรทัด (ตัวนับบนฐานจริงตามหลังเลขที่มีอยู่)
-  - `Doc_Sts`: `'1'` รอชำระ (โอน), `'0'` กำลังดำเนินการ (เก็บเงินปลายทาง), `'2'` ส่งเตรียมใบเสร็จ, `'3'` ออกใบเสร็จแล้ว, `'4'` ยกเลิก ส่วน `money_sts`: `M` เก็บเงินปลายทาง, `T` โอนผ่านบัญชี ระบบนี้สร้างคำสั่งซื้อเท่านั้น ไม่เปลี่ยนสถานะ
+  - `Doc_Sts`: `'0'` และ `'1'` กำลังดำเนินการ (`'1'` คือรอชำระในโปรแกรมอื่น เว็บนี้ไม่แสดงการชำระเงิน), `'2'` ส่งเตรียมใบเสร็จ, `'3'` ออกใบเสร็จแล้ว, `'4'` ยกเลิก ระบบนี้สร้างคำสั่งซื้อเท่านั้น ไม่เปลี่ยนสถานะ
+  - เว็บไม่มีการชำระเงิน สถานะดูจาก `Doc_Sts` อย่างเดียว คำสั่งซื้อใหม่บันทึก `Doc_Sts = '0'` ส่วน `money_sts`, `money_sts_name` และ `Customer_online.Sts` เว้นว่าง
   - สาขาตั้งด้วย `SHOP_BRANCH_ID` (ค่าเริ่มต้น `001`)
 - `dbo.Customer.Cus_User` ที่ไม่ว่างต้องไม่ซ้ำ ตาม filtered unique index ใน `database/customer-user-unique.sql`
-- บัญชีบริการให้ใช้สิทธิ์ตาม `database/grant-read.sql`, `grant-price-update.sql` และ `website-images.sql` และ `customer-orders.sql` เมื่อเปิดระบบสมาชิก เมื่อเพิ่มคอลัมน์หรือตารางที่ต้องใช้ ให้แก้สคริปต์เหล่านี้ด้วย
+- บัญชีบริการให้ใช้สิทธิ์ตาม `database/grant-read.sql`, `grant-price-update.sql` และ `website-images.sql` และ `customer-orders.sql` เมื่อเพิ่มคอลัมน์หรือตารางที่ต้องใช้ ให้แก้สคริปต์เหล่านี้ด้วย
 
 ## ไฟล์รูป
 

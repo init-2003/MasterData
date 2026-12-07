@@ -66,7 +66,7 @@ export async function postCustomer(action, body) {
     // The token no longer matches, usually because the session ran out. The refused request
     // changed nothing, so it is safe to send again while the customer is still signed in.
     const session = await fetchSession();
-    if (session.enabled && !session.customer && action !== 'login') {
+    if (!session.customer && action !== 'login') {
       onSignedOut();
       throw new PublicApiError(401, 'login_required');
     }

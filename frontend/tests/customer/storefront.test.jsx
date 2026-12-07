@@ -22,6 +22,9 @@ import { createStorefrontPoller } from '../../customer/src/services/use-storefro
 import { homeRoute, listRoute, pageTitle, parseRoute, productRoute, routeHref } from '../../customer/src/routes/route.js';
 import { App } from '../../customer/src/App.jsx';
 
+const account = { customer: { id: 'C-1', name: 'ร้านหนึ่ง' }, store: {}, signOut: () => {} };
+const cart = { items: [], status: 'ready', saving: false, error: '' };
+
 it('renders active storefront slides and customer product details with no-referrer images', () => {
   const carousel = renderToStaticMarkup(
     <CarouselSection slides={[
@@ -53,8 +56,7 @@ it('renders active storefront slides and customer product details with no-referr
   expect(detail).toContain('ลายหินอ่อน');
   expect(detail).toContain('referrerPolicy="no-referrer"');
   expect(detail).toContain('฿329.00');
-  // Without customer accounts there is nothing to put a product in.
-  expect(detail).not.toContain('เพิ่มลงตะกร้า');
+  expect(detail).toContain('เพิ่มลงตะกร้า');
 });
 
 it('offers a quantity and the cart button on a product page, but not for a product without a price', () => {
@@ -257,7 +259,7 @@ it('keeps what the customer is looking at in the page address', () => {
 
 it('shows the product list on its own page and leaves it off the home page', () => {
   vi.stubGlobal('window', { location: { search: '?type=%E0%B8%AA%E0%B8%9A%E0%B8%B9%E0%B9%88' }, matchMedia: () => ({ matches: false }) });
-  const list = renderToStaticMarkup(<App />);
+  const list = renderToStaticMarkup(<App account={account} cart={cart} />);
   vi.unstubAllGlobals();
   expect(list).toContain('id="catalog"');
   expect(list).not.toContain('<select');
@@ -266,12 +268,12 @@ it('shows the product list on its own page and leaves it off the home page', () 
 });
 
 it('renders the home page with the announcement and no way to a list of every product', () => {
-  const page = renderToStaticMarkup(<App />);
+  const page = renderToStaticMarkup(<App account={account} cart={cart} />);
   expect(page).toContain('store-announcement');
   // The message bar heads the header; the sample-data badge shows only in demo mode.
   expect(page).toMatch(/class="store-utility"><p class="store-announcement">/);
   expect(page).not.toContain('store-demo-badge');
-  expect(page).toContain('เข้าสู่ระบบ');
+  expect(page).toContain('ออกจากระบบ');
   expect(page).toContain('aria-label="ตะกร้า มีสินค้า 0 ชิ้น"');
   expect(page).toContain('class="store-toast-region" role="status"></div>');
   expect(page).not.toContain('id="catalog"');
@@ -317,7 +319,7 @@ it('shows a short result in the toast and keeps its region on the page', () => {
 
 it('offers the product types in a drawer for phones, with the current one marked', () => {
   const counts = [{ name: 'สบู่', count: 3 }, { name: 'ว่าง', count: 0 }];
-  const markup = renderToStaticMarkup(<CategoryDrawer route={listRoute({ type: 'สบู่' })} navigate={() => {}}
+  const markup = renderToStaticMarkup(<CategoryDrawer route={listRoute({ type: 'สบู่' })} navigate={() => {}} account={account}
     hasPromotions types={['สบู่', 'ว่าง']} typeCounts={counts} />);
   expect(markup).toContain('aria-label="เปิดเมนูประเภทสินค้า"');
   expect(markup).toContain('aria-expanded="false"');
@@ -325,7 +327,6 @@ it('offers the product types in a drawer for phones, with the current one marked
   expect(markup).not.toContain('หน้าแรก');
   expect(markup).not.toContain('ว่าง');
   expect(markup.match(/aria-current="page"/g)).toHaveLength(1);
-  expect(renderToStaticMarkup(<CategoryDrawer route={homeRoute} navigate={() => {}} types={[]} />)).toBe('');
 });
 
 it('marks the searched words and suggests each matching product type once', () => {

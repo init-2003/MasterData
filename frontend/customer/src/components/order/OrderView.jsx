@@ -5,10 +5,10 @@ import { display, number, price } from '../../../../shared/utils/format.js';
 import { productThumbUrl } from '../../../../shared/utils/image-url.js';
 import { ProductImage } from '../product/ProductImage.jsx';
 import { OrderProgress } from './OrderProgress.jsx';
-import { orderDate, paymentName, statusName } from '../../utils/order-format.js';
+import { orderDate, statusName } from '../../utils/order-format.js';
 
 // One order opened from the list: the number and status, a table of its lines with the total, and
-// where it goes and how it is paid. Only what the order records is shown.
+// where it goes. Only what the order records is shown.
 export function OrderView({ order, onPrint }) {
   const { t } = useTranslation();
   const delivery = order.delivery;
@@ -60,10 +60,6 @@ export function OrderView({ order, onPrint }) {
           <h5>{t('orderView.ship')}</h5>
           <p>{address.join('\n')}</p>
         </div>}
-        <div>
-          <h5>{t('orderView.payment')}</h5>
-          <p>{paymentName(order.payment)}</p>
-        </div>
         {order.remark && <div>
           <h5>{t('orderView.remark')}</h5>
           <p>{order.remark}</p>

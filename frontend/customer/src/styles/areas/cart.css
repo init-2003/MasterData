@@ -35,10 +35,10 @@ html:has(.confirm-dialog[open]:not(.is-closing)) { overflow: hidden; }
 .cart-line-buy { grid-area: buy; justify-self: end; align-self: end; display: grid; justify-items: end; gap: .5rem; }
 .cart-line-total { font-size: var(--text-xl); font-weight: 800; line-height: 1.2; }
 .cart-line-total small { margin-right: .15rem; font-size: var(--text-sm); }
-.quantity { display: grid; grid-template-columns: 2.75rem 3.25rem 2.75rem; grid-template-rows: 2.5rem; border: 1px solid #d1d5db; border-radius: var(--control-radius); overflow: hidden; }
+.quantity { display: grid; grid-template-columns: 2.75rem 3.25rem 2.75rem; grid-template-rows: 2.5rem; border: 1px solid #d1d5db; border-radius: 999px; overflow: hidden; }
 .quantity input { width: 100%; min-width: 0; border: 0; text-align: center; appearance: textfield; }
 .quantity input::-webkit-inner-spin-button, .quantity input::-webkit-outer-spin-button { margin: 0; appearance: none; }
-.quantity button { display: grid; place-items: center; }
+.quantity button { display: grid; place-items: center; border-radius: 999px; }
 .quantity button:hover:not(:disabled) { opacity: var(--hover-dim); }
 .quantity button:disabled { color: #9ca3af; }
 .quantity button:focus-visible { outline-offset: -2px; }

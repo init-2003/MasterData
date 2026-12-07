@@ -44,20 +44,19 @@ final class ShopInput
     }
 
     /**
-     * @param array<mixed> $body {paymentMethod, name, tel, address, zip, email, remark, items: [{id, qty, price}]}
+     * @param array<mixed> $body {name, tel, address, zip, email, remark, items: [{id, qty, price}]}
      * @return array{items: array<array-key, array{qty: int, price: string}>, details: OrderDetails}|null
      */
     public static function order(array $body): ?array
     {
         $items = self::items($body['items'] ?? null);
-        $method = $body['paymentMethod'] ?? null;
         $name = self::text($body['name'] ?? null, 255);
         $tel = self::text($body['tel'] ?? null, 255);
         $address = self::text($body['address'] ?? null, 255, multiline: true);
         $zip = self::text($body['zip'] ?? '', 5);
         $email = self::text($body['email'] ?? '', 100);
         $remark = self::text($body['remark'] ?? '', 150, multiline: true);
-        if ($items === null || $items === [] || ($method !== 'M' && $method !== 'T')
+        if ($items === null || $items === []
             || $name === null || $name === '' || $tel === null || $tel === '' || $address === null || $address === ''
             || $zip === null || $email === null || $remark === null) {
             return null;
@@ -73,7 +72,7 @@ final class ShopInput
         return [
             'items' => $expected,
             'details' => [
-                'paymentMethod' => $method, 'name' => $name, 'tel' => $tel, 'address' => $address,
+                'name' => $name, 'tel' => $tel, 'address' => $address,
                 'zip' => $zip, 'email' => $email, 'remark' => $remark,
             ],
         ];

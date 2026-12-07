@@ -4,10 +4,7 @@ import { Clock, MapPin, Phone } from 'lucide-react';
 import { display, number, price } from '../../../../shared/utils/format.js';
 import { productThumbUrl } from '../../../../shared/utils/image-url.js';
 import { ProductImage } from '../product/ProductImage.jsx';
-import { lineTotal, orderDate, paymentName, statusName } from '../../utils/order-format.js';
-
-// What the shop does next, by how the order is paid. It says nothing of accounts or amounts the order does not hold.
-const nextStep = { T: 'orderDone.nextT', M: 'orderDone.nextM' };
+import { lineTotal, orderDate, orderGroup, statusName } from '../../utils/order-format.js';
 
 // The order just placed: its lines at the left, and at the right what it comes to, where it goes and what happens next.
 export function OrderDone({ order }) {
@@ -36,7 +33,6 @@ export function OrderDone({ order }) {
         <h4 id="order-done-summary">{t('orderDone.summary')}</h4>
         <div className="order-done-rows">
           <p className="order-done-row"><span>{t('orderDone.status')}</span><span className="order-status" data-status={order.status}>{statusName(order)}</span></p>
-          <p className="order-done-row"><span>{t('orderDone.payment')}</span><span className="order-card-payment">{paymentName(order.payment)}</span></p>
           <p className="order-done-date"><Clock aria-hidden="true" />{orderDate(order.date)}</p>
         </div>
       </section>
@@ -50,7 +46,7 @@ export function OrderDone({ order }) {
         <h4 id="order-done-remark">{t('orderDone.remark')}</h4>
         <p className="order-done-text">{order.remark}</p>
       </section>}
-      {nextStep[order.payment] && <p className="order-done-next">{t(nextStep[order.payment])}</p>}
+      {orderGroup(order) === 'doing' && <p className="order-done-next">{t('orderDone.next')}</p>}
     </aside>
   </div>;
 }

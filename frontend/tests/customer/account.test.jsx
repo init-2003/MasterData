@@ -13,7 +13,7 @@ import { EmptyOrders } from '../../customer/src/components/order/EmptyOrders.jsx
 import { OrderView } from '../../customer/src/components/order/OrderView.jsx';
 import { OrderPage } from '../../customer/src/pages/OrderPage.jsx';
 import { OrderList } from '../../customer/src/components/order/OrderList.jsx';
-import { checkoutProblems, orderError } from '../../customer/src/pages/CheckoutPage.jsx';
+import { CheckoutPage, SavedAddress, checkoutProblems, confirmedDetails, orderError, sameDelivery } from '../../customer/src/pages/CheckoutPage.jsx';
 import { AccountLayout } from '../../customer/src/layouts/AccountLayout.jsx';
 import { AccountDropdown } from '../../customer/src/layouts/AccountDropdown.jsx';
 import { CategoryDrawer } from '../../customer/src/layouts/CategoryDrawer.jsx';
@@ -236,7 +236,8 @@ it('asks for each missing sign-in field and remembers only the name', () => {
   expect(fresh).toContain('aria-label="แสดงรหัสผ่าน"');
   expect(fresh).not.toMatch(/type="checkbox" checked/);
   // Nothing the shop cannot do is offered.
-  for (const missing of ['Facebook', 'สร้างบัญชี', 'สมัครสมาชิก', 'ส่วนลด']) expect(fresh).not.toContain(missing);
+  const signIn = fresh.slice(0, fresh.indexOf('<footer'));
+  for (const missing of ['Facebook', 'สร้างบัญชี', 'สมัครสมาชิก', 'ส่วนลด']) expect(signIn).not.toContain(missing);
 });
 
 it('checks the delivery details and shows only what the shop can take', () => {
@@ -247,13 +248,37 @@ it('checks the delivery details and shows only what the shop can take', () => {
   const page = renderToStaticMarkup(<App account={{ customer: { id: 'C-1', name: 'ร้านหนึ่ง' }, store: {}, signOut: () => {} }}
     cart={{ items: [{ id: '1', name: 'สบู่', price: '35.25', qty: 2, image: '', orderable: true }], status: 'ready', saving: false, error: '' }} />);
   vi.unstubAllGlobals();
-  for (const value of ['class="checkout-header"', 'กลับไปตะกร้า', 'ข้อมูลผู้รับ', 'ที่อยู่จัดส่ง', 'วิธีการชำระเงิน', 'โอนผ่านบัญชี', 'เก็บเงินปลายทาง', 'สินค้าที่เลือก (2 ชิ้น)', 'ยืนยันคำสั่งซื้อ', '฿70.50']) {
+  for (const value of ['class="checkout-header"', 'กลับไปตะกร้า', 'ข้อมูลผู้รับ', 'ที่อยู่จัดส่ง', 'สินค้าที่เลือก (2 ชิ้น)', 'ยืนยันคำสั่งซื้อ', '฿70.50']) {
     expect(page).toContain(value);
   }
+  // The button under the form only confirms the address: one button sends the order.
+  expect(page.match(/<button type="submit"/g)).toHaveLength(1);
+  expect(page).toMatch(/<button type="button" class="primary-button checkout-form-confirm"/);
   // No search or product types here, and nothing the order does not have.
-  for (const value of ['store-search', 'category-drawer', 'ส่วนลด', 'คูปอง', 'ค่าจัดส่ง', 'ภาษีมูลค่าเพิ่ม', 'ชำระเงิน</button>', 'LINE Pay', 'เครดิตการ์ด', 'คิวอาร์']) {
+  for (const value of ['store-search', 'category-drawer', 'store-footer', 'ส่วนลด', 'คูปอง', 'ค่าจัดส่ง', 'ภาษีมูลค่าเพิ่ม', 'ชำระเงิน', 'โอนผ่านบัญชี', 'เก็บเงินปลายทาง', 'LINE Pay', 'เครดิตการ์ด', 'คิวอาร์']) {
     expect(page).not.toContain(value);
   }
+});
+
+it('ticks the address on the account while the form says the same', () => {
+  const saved = { name: 'ผู้รับ', tel: '000', address: 'ที่อยู่ในบัญชี', zip: '10000' };
+  expect(sameDelivery({ ...saved, email: 'a@b', remark: 'x' }, saved)).toBe(true);
+  expect(sameDelivery({ ...saved, address: 'ที่อื่น' }, saved)).toBe(false);
+  const card = renderToStaticMarkup(<SavedAddress saved={saved} checked onChange={() => {}} />);
+  for (const value of ['ใช้ที่อยู่ในบัญชี', 'ผู้รับ', 'ที่อยู่ในบัญชี 10000', '000', 'checked=""']) expect(card).toContain(value);
+});
+
+it('keeps confirmed delivery details through a refresh, for that customer only', () => {
+  const memory = new Map();
+  vi.stubGlobal('sessionStorage', { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, value), removeItem: (key) => memory.delete(key) });
+  confirmedDetails.write('C-1', { form: { name: 'ผู้รับ', address: 'ที่อยู่ที่ยืนยัน' }, keepAddress: true });
+  expect(confirmedDetails.read('C-2')).toBeNull();
+  const page = renderToStaticMarkup(<CheckoutPage customerId="C-1" navigate={() => {}} cartRoute={cartRoute}
+    cart={{ items: [{ id: '1', name: 'สบู่', price: '1.00', qty: 1, image: '', orderable: true }], status: 'ready' }} />);
+  for (const value of ['ที่อยู่ที่ยืนยัน', 'disabled=""', 'แก้ไขที่อยู่']) expect(page).toContain(value);
+  confirmedDetails.write('C-1', null);
+  expect(confirmedDetails.read('C-1')).toBeNull();
+  vi.unstubAllGlobals();
 });
 
 it('keeps the account pages in the page address', () => {
@@ -264,13 +289,8 @@ it('keeps the account pages in the page address', () => {
   expect(pageTitle(orderRoute('ORD1'), '')).toBe('คำสั่งซื้อ ORD1 | SPTC.');
 });
 
-it('shows a signed-in customer their cart, and the home page to anyone else asking for it', () => {
-  const at = (search) => vi.stubGlobal('window', { location: { search }, matchMedia: () => ({ matches: false }) });
-  at('?view=cart');
-  const publicShop = renderToStaticMarkup(<App />);
-  expect(publicShop).not.toContain('ตะกร้าสินค้า</h2>');
-  expect(publicShop).toContain('store-announcement');
-  expect(publicShop).not.toContain('ออกจากระบบ');
+it('shows a signed-in customer their cart', () => {
+  vi.stubGlobal('window', { location: { search: '?view=cart' }, matchMedia: () => ({ matches: false }) });
 
   const items = [{ id: '1', name: 'สบู่', unit: 'ก้อน', price: '35.25', qty: 2, image: '', orderable: true }];
   const signedIn = renderToStaticMarkup(<App account={{ customer: { id: 'C-1', name: 'ร้านหนึ่ง' }, store: {}, signOut: () => {} }}
@@ -308,12 +328,12 @@ it('shows an invitation to shop when the cart is empty', () => {
 
 it('offers the product types from a header button that opens a panel', () => {
   const markup = renderToStaticMarkup(<CategoryDrawer route={{ view: 'list', type: 'ลิป' }} navigate={() => {}} hasPromotions
+    account={{ customer: { id: 'C-1', name: 'ร้านหนึ่ง' }, store: {}, signOut: () => {} }}
     types={['สบู่', 'ลิป']} typeCounts={[{ name: 'สบู่', count: 3 }, { name: 'ลิป', count: 2 }, { name: 'ว่าง', count: 0 }]} />);
   expect(markup).toContain('aria-expanded="false"');
   for (const value of ['aria-label="เปิดเมนูประเภทสินค้า"', 'Promotions', 'สบู่', '(3)', 'href="/"']) expect(markup).toContain(value);
   expect(markup).toMatch(/aria-current="page" href="[^"]+"><span>ลิป</);
   expect(markup).not.toContain('ว่าง');
-  expect(renderToStaticMarkup(<CategoryDrawer route={{ view: 'home' }} navigate={() => {}} types={[]} />)).toBe('');
 });
 
 it('keeps the header account menu closed until asked, with only the pages the shop has', () => {
@@ -321,7 +341,7 @@ it('keeps the header account menu closed until asked, with only the pages the sh
   expect(markup).toContain('aria-expanded="false"');
   expect(markup).toContain('hidden=""');
   for (const value of ['ร้านหนึ่ง', 'รหัสลูกค้า: ', 'ประวัติการสั่งซื้อ', 'ที่อยู่จัดส่ง', 'บัญชีของฉัน', 'ออกจากระบบ']) expect(markup).toContain(value);
-  expect([...markup.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual(['/orders/history/', '/customer/account/address/', '/customer/account/']);
+  expect([...markup.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual(['/customer/account/', '/customer/account/address/', '/orders/history/']);
 });
 
 it('shows the account menu, the customer details and the delivery address', () => {
@@ -330,7 +350,7 @@ it('shows the account menu, the customer details and the delivery address', () =
   expect(menu).toContain('<a aria-current="page" href="/customer/account/address/">');
 
   const profile = { customerId: 'C-1', businessName: 'ร้านหนึ่ง', contact: 'คุณหนึ่ง', tel: '000', email: '', fax: '', tax: '123', branch: '', type: 'ขายส่ง',
-    name: 'คุณหนึ่ง', address: 'ที่อยู่หนึ่ง', zip: '10000', editable: true };
+    name: 'คุณหนึ่ง', address: 'ที่อยู่หนึ่ง', zip: '10000' };
   const overview = renderToStaticMarkup(<AccountOverview profile={profile} />);
   for (const value of ['ร้านหนึ่ง', 'C-1', 'คุณหนึ่ง', 'ข้อมูลการติดต่อ', 'ข้อมูลภาษีและการออกเอกสาร', '123', 'ขายส่ง']) expect(overview).toContain(value);
 
@@ -339,9 +359,6 @@ it('shows the account menu, the customer details and the delivery address', () =
   const glance = renderToStaticMarkup(<AddressCard profile={profile} action={<a>จัดการข้อมูลที่อยู่</a>} />);
   expect(glance).toContain('จัดการข้อมูลที่อยู่');
   expect(glance).not.toContain('<button');
-  const readOnly = renderToStaticMarkup(<AddressCard profile={{ ...profile, editable: false }} />);
-  expect(readOnly).not.toContain('<button');
-  expect(readOnly).toContain('กรุณาติดต่อร้าน');
   expect(addressError({ code: 'profile_changed' })).toContain('ถูกแก้จากที่อื่น');
 });
 
@@ -355,10 +372,10 @@ it('has a sign-in form and clear messages', () => {
 });
 
 it('lists orders and shows one order', () => {
-  const order = { id: 'ORD69000001', date: '2026-11-28T10:30:00', status: '1', statusName: 'รอชำระ', payment: 'T', total: '346.75', itemCount: 2, firstItem: 'ค้อน', shipTo: 'ผู้รับ' };
+  const order = { id: 'ORD69000001', date: '2026-11-28T10:30:00', status: '1', statusName: 'กำลังดำเนินการ', total: '346.75', itemCount: 2, firstItem: 'ค้อน', shipTo: 'ผู้รับ' };
   const list = renderToStaticMarkup(<OrderList orders={[order]} navigate={() => {}} />);
   // One row: the number, the day, who it goes to, the total, the status and the way to the order.
-  for (const value of ['รายการสั่งซื้อ #', 'ORD69000001', '28/11/69', 'ผู้รับ', '฿346.75', 'รอชำระ', 'ดูรายการสั่งซื้อ']) expect(list).toContain(value);
+  for (const value of ['รายการสั่งซื้อ #', 'ORD69000001', '28/11/69', 'ผู้รับ', '฿346.75', 'กำลังดำเนินการ', 'ดูรายการสั่งซื้อ']) expect(list).toContain(value);
   // The way in goes to the order opened from the list, not to the page after placing it.
   expect(list).toContain('href="/orders/view/ORD69000001/"');
 
@@ -368,7 +385,8 @@ it('lists orders and shows one order', () => {
     items: [{ id: '1', name: 'ค้อน', qty: 2, unit: 'ด้าม', price: '120.50', total: '241.00' }],
     delivery: { name: 'ผู้รับ', tel: '000', address: 'ที่อยู่', zip: '10000', email: '' },
   }} />);
-  for (const value of ['ค้อน', '฿241.00', 'จัดส่งถึง', 'ผู้รับ', 'ที่อยู่ 10000', 'สรุปคำสั่งซื้อ', 'โอนผ่านบัญชี', 'กรุณาโอนเงิน']) expect(detail).toContain(value);
+  for (const value of ['ค้อน', '฿241.00', 'จัดส่งถึง', 'ผู้รับ', 'ที่อยู่ 10000', 'สรุปคำสั่งซื้อ', 'ร้านจะติดต่อเพื่อยืนยันคำสั่งซื้อและการจัดส่ง']) expect(detail).toContain(value);
+  for (const value of ['ชำระ', 'โอน', 'เก็บเงินปลายทาง']) expect(detail).not.toContain(value);
 });
 
 it('asks before a product leaves the cart', () => {
@@ -402,19 +420,15 @@ it('shows what the cart holds, what it comes to and the way to the cart page', (
 });
 
 it('sorts orders into the tabs by the names the server gives them', () => {
-  const group = (status, payment) => orderGroup({ status, payment });
-  expect(group('1', 'T')).toBe('pay');
-  expect(group('0', 'T')).toBe('doing');
-  // Cash on delivery is in progress from the start, as OrderStatus::label names it.
-  expect(group('1', 'M')).toBe('doing');
-  expect(group('0', 'M')).toBe('doing');
-  expect(group('2', 'T')).toBe('doing');
-  expect(group('3', 'T')).toBe('done');
-  expect(group('4', 'M')).toBe('cancelled');
+  const group = (status) => orderGroup({ status });
+  // Nothing waits for payment, as OrderStatus::label names it.
+  for (const status of ['', '0', '1', '2']) expect(group(status)).toBe('doing');
+  expect(group('3')).toBe('done');
+  expect(group('4')).toBe('cancelled');
   // A status with a name of its own shows under "all" only.
-  expect(group('9', 'T')).toBeNull();
-  expect(inTab({ status: '9', payment: 'T' }, 'all')).toBe(true);
-  expect(inTab({ status: '9', payment: 'T' }, 'pay')).toBe(false);
+  expect(group('9')).toBeNull();
+  expect(inTab({ status: '9' }, 'all')).toBe(true);
+  expect(inTab({ status: '9' }, 'doing')).toBe(false);
 });
 
 it('shows the page after placing an order on its own, and the same order later without the notice', () => {
@@ -426,38 +440,32 @@ it('shows the page after placing an order on its own, and the same order later w
   expect(later).not.toContain('ส่งคำสั่งซื้อเรียบร้อยแล้ว');
 });
 
-it('opens an order as a table of its lines with where it goes and how it is paid', () => {
+it('opens an order as a table of its lines with where it goes', () => {
   const order = {
-    id: 'ORD69000001', date: '2026-11-28T10:30:00', status: '1', statusName: 'รอชำระ', payment: 'T', total: '241.00', remark: 'ฝากไว้หน้าร้าน',
+    id: 'ORD69000001', date: '2026-11-28T10:30:00', status: '1', statusName: 'กำลังดำเนินการ', total: '241.00', remark: 'ฝากไว้หน้าร้าน',
     items: [{ id: 'SP-1', name: 'ค้อน', qty: 2, unit: 'ด้าม', price: '120.50', total: '241.00', image: null }],
     delivery: { name: 'ผู้รับ', tel: '0000000009', address: 'ที่อยู่จัดส่ง', zip: '10000', email: '' },
   };
   const page = renderToStaticMarkup(<OrderView order={order} onPrint={() => {}} />);
-  for (const value of ['รายการสั่งซื้อ # ORD69000001', 'รอชำระ', 'วันที่สั่งซื้อ', 'รหัสสินค้า', 'SP-1', 'ค้อน', '2 ด้าม', '฿120.50', 'ราคารวมทั้งหมด', '฿241.00',
-    'ที่อยู่จัดส่งสินค้า', 'ที่อยู่จัดส่ง 10000', 'โทร 0000000009', 'วิธีการชำระเงิน', 'โอนผ่านบัญชี', 'หมายเหตุ', 'พิมพ์รายการสั่งซื้อ']) expect(page).toContain(value);
+  for (const value of ['รายการสั่งซื้อ # ORD69000001', 'กำลังดำเนินการ', 'วันที่สั่งซื้อ', 'รหัสสินค้า', 'SP-1', 'ค้อน', '2 ด้าม', '฿120.50', 'ราคารวมทั้งหมด', '฿241.00',
+    'ที่อยู่จัดส่งสินค้า', 'ที่อยู่จัดส่ง 10000', 'โทร 0000000009', 'หมายเหตุ', 'พิมพ์รายการสั่งซื้อ']) expect(page).toContain(value);
   // What the order does not record is not shown.
-  for (const value of ['สั่งซื้อใหม่', 'จัดส่งสินค้าและการจัดการ', 'เรียกเก็บเงิน']) expect(page).not.toContain(value);
-
-  // Cash on delivery starts in progress and does not falsely mark step 1 as "Paid".
-  const cod = renderToStaticMarkup(<OrderView order={{ ...order, status: '0', statusName: 'กำลังดำเนินการ', payment: 'M' }} />);
-  expect(cod).toContain('รับคำสั่งซื้อแล้ว');
-  expect(cod).not.toContain('ชำระแล้ว');
-  expect(cod).toContain('เก็บเงินปลายทาง');
+  for (const value of ['สั่งซื้อใหม่', 'จัดส่งสินค้าและการจัดการ', 'เรียกเก็บเงิน', 'ชำระ']) expect(page).not.toContain(value);
+  // Two steps: in progress, then done.
+  expect(page.match(/class="order-progress-step"/g)).toHaveLength(2);
 
   // Production status '2' ("ส่งเตรียมใบเสร็จ") displays its translated label on the active step.
-  const preparing = renderToStaticMarkup(<OrderView order={{ ...order, status: '2', statusName: 'ส่งเตรียมใบเสร็จ', payment: 'T' }} />);
+  const preparing = renderToStaticMarkup(<OrderView order={{ ...order, status: '2', statusName: 'ส่งเตรียมใบเสร็จ' }} />);
   expect(preparing).toContain('<strong>ส่งเตรียมใบเสร็จ</strong>');
-  expect(preparing).toContain('ชำระแล้ว');
 
   // Custom status codes written by the external program display their own name on the active step.
-  const custom = renderToStaticMarkup(<OrderView order={{ ...order, status: '9', statusName: 'กำลังจัดส่ง', payment: 'T' }} />);
+  const custom = renderToStaticMarkup(<OrderView order={{ ...order, status: '9', statusName: 'กำลังจัดส่ง' }} />);
   expect(custom).toContain('<strong>กำลังจัดส่ง</strong>');
-  expect(custom).toContain('ชำระแล้ว');
 });
 
 it('writes the order as a formal document with the seller, the parties, the lines and the total in words', () => {
   const order = {
-    id: 'ORD69000001', date: '2026-11-28T10:30:00', status: '1', statusName: 'รอชำระ', payment: 'T', total: '1833.00', remark: 'ฝากไว้หน้าร้าน',
+    id: 'ORD69000001', date: '2026-11-28T10:30:00', status: '1', statusName: 'กำลังดำเนินการ', total: '1833.00', remark: 'ฝากไว้หน้าร้าน',
     items: [{ id: 'SP-1', name: 'ค้อน', qty: 2, unit: 'ด้าม', price: '916.50', total: '1833.00', image: null }],
     delivery: { name: 'ผู้รับ', tel: '0000000009', address: 'ที่อยู่จัดส่ง', zip: '10000', email: '' },
     company: { name: 'บริษัท ตัวอย่าง จำกัด', address: '1 ถนนตัวอย่าง', taxId: '0000000000000', phone: '02-000-0000' },
@@ -501,4 +509,12 @@ it('shows the product just added, the cart with its lines, and the way on', () =
   const page = renderToStaticMarkup(<AddedToCartDialog added={{ item, quantity: 2 }} cart={cart} store={store} onClosed={() => {}} />);
   for (const value of ['เพิ่ม สบู่ ลงตะกร้าแล้ว', 'สินค้าล่าสุด', 'สบู่', '฿35.00', '2 สินค้าในตะกร้า', 'แชมพู', '฿70.00', 'สินค้ารวม', 'จำนวนสินค้า', '฿190.00',
     'เลือกดูสินค้าต่อ', 'ไปที่ตะกร้า', 'aria-label="ปิด"', 'aria-label="นำ แชมพู ออก"', 'aria-label="ไปที่ตะกร้า"', 'aria-label="เพิ่มจำนวน แชมพู"']) expect(page).toContain(value);
+});
+
+it('offers to keep the recipient on the account, unticked', () => {
+  const items = [{ id: 'A1', name: 'สบู่', price: '10', qty: 1, orderable: true }];
+  const page = renderToStaticMarkup(<CheckoutPage cart={{ status: 'ready', items }} store={{}} navigate={() => {}}
+    cartRoute={{ view: 'cart' }} onPlaced={() => {}} announce={() => {}} />);
+  expect(page).toContain('เพิ่มข้อมูลผู้รับใหม่ไปยังที่อยู่ของฉัน');
+  expect(page).not.toMatch(/type="checkbox" checked/);
 });

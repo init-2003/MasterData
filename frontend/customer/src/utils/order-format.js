@@ -13,17 +13,14 @@ export function orderDate(value) {
   return Number.isNaN(date.getTime()) ? '—' : formatter({ dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-export const paymentName = (code) => (['M', 'T'].includes(code) ? t('payment.' + code) : '—');
-
 // The name of the state of an order: the known states in the language of the page, any other state as the shop saved it.
 export function statusName(order) {
-  const { status, payment } = order;
+  const { status } = order;
   if (status === '3') return t('orderStatus.receipt');
   if (status === '4') return t('orderStatus.cancelled');
   if (status === '2') return t('orderStatus.preparingReceipt');
-  if (payment === 'M' && ['', '0', '1'].includes(status)) return t('orderStatus.doing');
-  if (status === '1') return t('orderStatus.pay');
-  if (status === '0') return t('orderStatus.doing');
+  // The shop takes no payment here, so an order other programs left waiting for it reads as in progress.
+  if (['', '0', '1'].includes(status)) return t('orderStatus.doing');
   return order.statusName;
 }
 
@@ -31,19 +28,15 @@ export function statusName(order) {
 // (OrderStatus::label); a status with a name of its own shows under "all" only.
 export const orderTabs = [
   { key: 'all', label: 'ordersPage.tabAll' },
-  { key: 'pay', label: 'ordersPage.tabPay' },
   { key: 'doing', label: 'ordersPage.tabDoing' },
   { key: 'done', label: 'ordersPage.tabDone' },
   { key: 'cancelled', label: 'ordersPage.tabCancelled' },
 ];
 
-export function orderGroup({ status, payment }) {
+export function orderGroup({ status }) {
   if (status === '3') return 'done';
   if (status === '4') return 'cancelled';
-  if (status === '2') return 'doing';
-  if (payment === 'M' && ['', '0', '1'].includes(status)) return 'doing';
-  if (status === '1') return 'pay';
-  if (status === '0') return 'doing';
+  if (['', '0', '1', '2'].includes(status)) return 'doing';
   return null;
 }
 

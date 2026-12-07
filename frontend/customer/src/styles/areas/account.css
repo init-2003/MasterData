@@ -1,18 +1,17 @@
-/* Account pages: the menu beside the page, a card like the others with the top edge from teal to lime. */
+/* Account pages: the menu beside the page, with no frame around it. */
 .account-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2.5rem; align-items: start; padding-top: .75rem; }
 .account-content { min-width: 0; }
 .account-content .account-page { max-width: none; margin: 0; padding-top: 0; }
-.account-menu ul { margin: 0; padding: .25rem 0; list-style: none; border: 1px solid transparent; border-top-width: 3px; border-radius: var(--ui-radius);
-  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(180deg, transparent .25rem, var(--color-hairline) 4.5rem) border-box, linear-gradient(90deg, #1fcfbb, #93d633) border-box;
-  box-shadow: 0 3px 12px rgb(18 17 17 / .08); }
-.account-menu li { margin-inline: 1rem; border-bottom: 1px dashed var(--color-hairline); }
+.account-menu ul { margin: 0; padding: 0; list-style: none; }
+.account-menu li { border-bottom: 1px dashed var(--color-hairline); }
 .account-menu li:last-child { border-bottom: 0; }
-.account-menu a, .account-menu-signout { display: flex; width: 100%; align-items: center; gap: .5rem; min-height: 3rem; padding: .75rem 0; text-align: left; color: #4b5563; }
-.account-menu a:hover { opacity: var(--hover-dim); }
+.account-menu a, .account-menu-signout { display: flex; width: 100%; align-items: center; gap: .5rem; min-height: 3rem; padding: .75rem 0; text-align: left; color: #4b5563; transition: padding-left var(--motion-base) ease, color var(--motion-base) ease; }
+/* The item pointed at, or reached by keyboard, steps to the right. */
+.account-menu a:hover, .account-menu a:focus-visible, .account-menu-signout:hover, .account-menu-signout:focus-visible { padding-left: .625rem; }
+.account-menu a:hover { color: var(--color-ink); }
 .account-menu a[aria-current='page'] { justify-content: space-between; font-weight: 800; color: var(--color-ink); }
 .account-menu a[aria-current='page']::after { content: ''; flex: none; width: .6rem; height: .6rem; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .account-menu .account-menu-signout { color: #b3261e; font-weight: 600; }
-.account-menu-signout:hover { opacity: var(--hover-dim); }
 .account-menu-signout svg { width: 1rem; height: 1rem; }
 .account-menu :focus-visible { outline-offset: -2px; }
 .account-menu-toggle { display: none; }
@@ -55,15 +54,13 @@
 .address-card > div { display: grid; gap: .35rem; justify-items: start; padding: .75rem 1.25rem 1.25rem; overflow-wrap: anywhere; color: #374151; }
 .address-name { font-weight: 700; color: var(--color-ink); }
 .text-button { min-height: 2.75rem; font-weight: 700; color: var(--color-action); text-decoration: underline; text-underline-offset: .2em; }
-.address-note { padding-top: .5rem; font-size: var(--text-sm); color: #4b5563; }
 html:has(.form-dialog[open]) { overflow: hidden; }
-.form-dialog { border-radius: var(--ui-radius); margin: auto; width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; border: 0; background: #fff; color: var(--color-ink); }
+.form-dialog { border-radius: var(--ui-radius); margin: auto; width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; border: 0; background: linear-gradient(120deg, #f4fcf0, #eef9fd); color: var(--color-ink); }
 .form-dialog::backdrop { background: rgb(18 17 17 / .55); }
 .form-dialog form { display: grid; gap: 1rem; padding: 1.25rem 1.5rem 1.5rem; }
 .form-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .form-dialog header h3 { font-size: var(--text-lg); font-weight: 800; }
 .form-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }
-.field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: end; }
 
 @media (max-width: 900px) {
   .account-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
@@ -71,8 +68,9 @@ html:has(.form-dialog[open]) { overflow: hidden; }
   .account-menu-toggle svg { flex: none; width: 1.25rem; height: 1.25rem; }
   .account-menu { display: none; margin-top: -1rem; }
   .account-menu.is-open { display: block; }
+  .account-menu li { margin-inline: 1rem; }
 }
 
 @media (max-width: 640px) {
-  .info-grid, .field-pair, .account-columns { grid-template-columns: minmax(0, 1fr); }
+  .info-grid, .account-columns { grid-template-columns: minmax(0, 1fr); }
 }

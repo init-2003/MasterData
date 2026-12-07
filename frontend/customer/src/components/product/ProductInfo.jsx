@@ -79,7 +79,6 @@ function BuyBox({ item, orderable, onAddToCart, onBuyNow }) {
 }
 
 // One product in full: its pictures, what it is, and a box to order it from; then the description.
-// `onAddToCart` is missing while customer accounts are off.
 export function ProductInfo({ item, headingRef, onAddToCart, onBuyNow }) {
   const { t } = useTranslation();
   const [selectedImage, setSelectedImage] = useState(0);
@@ -122,7 +121,7 @@ export function ProductInfo({ item, headingRef, onAddToCart, onBuyNow }) {
         <p className="product-price">
           <strong>{orderable ? price(item.price) : shownPrice(item.price)}</strong>{item.unit && item.unit !== '-' && <span> / {item.unit}</span>}
         </p>
-        {onAddToCart && <BuyBox item={item} orderable={orderable} onAddToCart={onAddToCart} onBuyNow={onBuyNow} />}
+        <BuyBox item={item} orderable={orderable} onAddToCart={onAddToCart} onBuyNow={onBuyNow} />
       </div>
       {item.shortNote && <div className="product-about"><Summary text={item.shortNote} /></div>}
     </div>

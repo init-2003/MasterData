@@ -8,9 +8,9 @@ import { RouteLink } from '../components/common/RouteLink.jsx';
 
 const toPage = { type: 'top', focus: 'heading' };
 const shortcuts = [
-  { to: ordersRoute, label: 'accountMenu.orders', Icon: Truck },
-  { to: addressRoute, label: 'accountMenu.address', Icon: MapPin },
   { to: accountRoute, label: 'accountMenu.mine', Icon: CircleUserRound },
+  { to: addressRoute, label: 'accountMenu.address', Icon: MapPin },
+  { to: ordersRoute, label: 'accountMenu.orders', Icon: Truck },
 ];
 
 // The account button of a signed-in customer and the menu that drops from it.

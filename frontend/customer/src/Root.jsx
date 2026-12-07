@@ -45,7 +45,7 @@ function CustomerShop({ customer, onSignOut }) {
   return <App account={account} cart={cart} />;
 }
 
-// Decides what a visitor gets. With customer accounts on, the shop opens only after sign-in.
+// Decides what a visitor gets: the shop opens only after sign-in.
 export function Root() {
   const { t } = useTranslation();
   const [session, setSession] = useState({ status: 'loading' });
@@ -69,7 +69,7 @@ export function Root() {
   }, [attempt]);
 
   // The sign-in page has its own address, which remembers the page that was asked for.
-  const needsSignIn = session.status === 'ready' && Boolean(session.enabled) && !session.customer;
+  const needsSignIn = session.status === 'ready' && !session.customer;
   useEffect(() => {
     if (needsSignIn) showAddress(loginHref(currentAddress()));
   }, [needsSignIn]);
@@ -105,7 +105,6 @@ export function Root() {
       </div>
     </div>;
   }
-  if (!session.enabled) return <App />;
   if (!session.customer) return <LoginPage demo={session.demo} expired={session.expired} onLogin={login} />;
   return <CustomerShop key={session.customer.id} customer={session.customer} onSignOut={logout} />;
 }

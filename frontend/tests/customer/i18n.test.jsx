@@ -7,9 +7,10 @@ import en from '../../customer/src/i18n/en.json';
 import { loginError, loginProblems } from '../../customer/src/pages/LoginPage.jsx';
 import { pageTitle, listRoute } from '../../customer/src/routes/route.js';
 import { cartMessages } from '../../customer/src/store/cart-store.js';
-import { amountWords, orderDate, paymentName, statusName } from '../../customer/src/utils/order-format.js';
+import { amountWords, orderDate, statusName } from '../../customer/src/utils/order-format.js';
 import { EmptyCart } from '../../customer/src/components/cart/EmptyCart.jsx';
 import { LanguageSwitch } from '../../customer/src/components/common/LanguageSwitch.jsx';
+import { ProductListPage } from '../../customer/src/pages/ProductListPage.jsx';
 
 afterEach(() => { setLanguage('th'); });
 
@@ -43,14 +44,13 @@ it('follows the language in messages, titles and formats that are not components
   expect(loginProblems('', '')).toEqual({ username: 'Please enter your username or customer ID', password: 'Please enter your password' });
   expect(cartMessages.save).toBe('Could not save the cart. The latest cart has been loaded');
   expect(pageTitle(listRoute({ q: 'soap' }))).toBe('Search results for "soap" | SPTC.');
-  expect(paymentName('T')).toBe('Bank transfer');
-  expect(statusName({ status: '3', payment: 'T', statusName: 'ออกใบเสร็จแล้ว' })).toBe('Receipt issued');
+  expect(statusName({ status: '3', statusName: 'ออกใบเสร็จแล้ว' })).toBe('Receipt issued');
   // A state with no name of ours keeps the name the shop saved.
-  expect(statusName({ status: '9', payment: 'T', statusName: 'รอตรวจสอบ' })).toBe('รอตรวจสอบ');
+  expect(statusName({ status: '9', statusName: 'รอตรวจสอบ' })).toBe('รอตรวจสอบ');
   expect(amountWords('346.75')).toBe('Three hundred forty-six baht and seventy-five satang');
   expect(orderDate('2026-12-02T15:31:00')).toContain('2026');
   setLanguage('th');
-  expect(statusName({ status: '1', payment: 'T', statusName: '' })).toBe('รอชำระ');
+  expect(statusName({ status: '1', statusName: '' })).toBe('กำลังดำเนินการ');
   expect(amountWords('1833')).toBe('หนึ่งพันแปดร้อยสามสิบสามบาทถ้วน');
   expect(orderDate('2026-12-02T15:31:00')).toContain('2569');
 });
@@ -74,4 +74,14 @@ it('shows the language in use, and the list of languages with that one marked', 
   expect(marks).toContain('aria-expanded="false"');
   setLanguage('en');
   expect(renderToStaticMarkup(<LanguageSwitch />)).toContain('<span>English</span>');
+});
+
+it('counts the listed products in the language of the page', () => {
+  const catalog = { items: [{ id: 'A1', name: 'Soap', price: '10' }], page: 1, pageSize: 24, total: 1, totalPages: 1 };
+  const list = () => renderToStaticMarkup(<ProductListPage route={listRoute()} navigate={() => {}} catalog={catalog}
+    onSelect={() => {}} onAddToCart={() => {}} />);
+  expect(list()).toContain('1–1 จาก 1 รายการ');
+  setLanguage('en');
+  expect(list()).toContain('1–1 of 1 item');
+  expect(list()).not.toContain('จาก');
 });

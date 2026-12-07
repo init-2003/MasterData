@@ -32,7 +32,8 @@ it('gives every page its own path, with and without a subfolder', () => {
   expect(parseRoute('/orders/history/')).toEqual(ordersRoute);
   expect(parseRoute('/orders/')).toEqual(ordersRoute);
   // The open tab of the order list is in the address, and an unknown one is left out.
-  expect(parseRoute('/orders/history/?status=pay')).toEqual({ ...ordersRoute, status: 'pay' });
+  expect(parseRoute('/orders/history/?status=doing')).toEqual({ ...ordersRoute, status: 'doing' });
+  expect(parseRoute('/orders/history/?status=pay')).toEqual(ordersRoute);
   expect(routeHref({ ...ordersRoute, status: 'cancelled' })).toBe('/orders/history/?status=cancelled');
   expect(parseRoute('/orders/history/?status=all')).toEqual(ordersRoute);
   expect(parseRoute('/orders/history/?status=x')).toEqual(ordersRoute);

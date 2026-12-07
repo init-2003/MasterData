@@ -15,7 +15,7 @@ import { cartRoute, checkoutRoute } from './route.js';
 // These views share the account menu. One order opened from the list belongs to the order list.
 const accountMenuKeys = { account: 'account', address: 'address', orders: 'orders', historyOrder: 'orders' };
 
-// Shows the page for the current address. `accountView` is empty unless a signed-in customer is on
+// Shows the page for the current address. `accountView` is empty unless the customer is on
 // one of their own pages; `home`, `list` and `product` carry what the catalog pages need.
 export function AppRoutes({ route, navigate, account, cart, accountView, placedOrder, onPlaced, announce, home, list, product }) {
   if (route.view === 'product') {
@@ -25,7 +25,7 @@ export function AppRoutes({ route, navigate, account, cart, accountView, placedO
     return <CartPage cart={cart} store={account.store} navigate={navigate} checkoutRoute={checkoutRoute} announce={announce} />;
   }
   if (accountView === 'checkout') {
-    return <CheckoutPage cart={cart} store={account.store} navigate={navigate} cartRoute={cartRoute} onPlaced={onPlaced} />;
+    return <CheckoutPage customerId={account.customer.id} cart={cart} store={account.store} navigate={navigate} cartRoute={cartRoute} onPlaced={onPlaced} announce={announce} />;
   }
   // The page after placing an order stands on its own, without the account menu.
   if (accountView === 'order') {

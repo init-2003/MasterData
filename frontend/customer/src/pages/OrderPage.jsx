@@ -28,21 +28,24 @@ function CopyNumber({ id }) {
 }
 
 // The page the customer lands on after placing an order, on its own without the account menu.
-// Opened later by its address, it is simply that order. The formal document stands beside it for printing.
+// It keeps saying the order was sent when it is refreshed or opened again, unless the order was cancelled
+// or is not found. The formal document stands beside it for printing.
 export function OrderPage({ id, placed = false, navigate }) {
   const { t } = useTranslation();
   const view = useCustomerData('order', { id });
   const buyer = useCustomerData('account', {});
   const missing = view.error === 'order_not_found' || view.error === 'invalid_input';
+  // Just placed, it shows at once. Later it waits for the order, to know that there is one.
+  const sent = placed || Boolean(view.data && view.data.status !== '4');
 
   return <section className="store-section order-done" aria-labelledby="catalog-heading">
-    <div className={placed ? 'order-done-head is-placed' : 'order-done-head'} role={placed ? 'status' : undefined}>
-      {placed && <span className="order-done-badge" aria-hidden="true"><Check /></span>}
+    <div className={sent ? 'order-done-head is-placed' : 'order-done-head'} role={placed ? 'status' : undefined}>
+      {sent && <span className="order-done-badge" aria-hidden="true"><Check /></span>}
       <div className="order-done-title">
-        <h2 id="catalog-heading" className="section-heading" tabIndex={-1}>{placed ? t('orderPage.placed') : t('orderPage.order', { id })}</h2>
-        {placed && <p>{t('orderPage.received')}</p>}
+        <h2 id="catalog-heading" className="section-heading" tabIndex={-1}>{sent ? t('orderPage.placed') : t('orderPage.order', { id })}</h2>
+        {sent && <p>{t('orderPage.received')}</p>}
       </div>
-      {placed && <p className="order-done-number"><span>{t('orderPage.number')}</span><strong>{id}</strong><CopyNumber id={id} /></p>}
+      {sent && <p className="order-done-number"><span>{t('orderPage.number')}</span><strong>{id}</strong><CopyNumber id={id} /></p>}
     </div>
     {view.data && <OrderProgress order={view.data} />}
     {missing ? <div className="store-empty">{t('orderPage.notFound')}</div> : <Loading view={view} failure={t('orderPage.loadFailed')} />}

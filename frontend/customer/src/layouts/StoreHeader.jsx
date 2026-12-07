@@ -17,7 +17,7 @@ const toHome = { type: 'top', focus: 'brand' };
 // The header: a thin message bar, then the product types button, search and logo. The account and
 // cart blocks stand at the right edge across both rows. It hides while scrolling down.
 export function StoreHeader({
-  route, navigate, account, cart, cartCount, demo, hasPromotions, types, typeCounts, search, onSearchChange, onSearch, onClearSearch, announce,
+  route, navigate, account, cart, cartCount, demo, hasPromotions, types, typeCounts, search, onSearchChange, onSearch, onClearSearch,
 }) {
   const { t } = useTranslation();
   const hidden = useHideOnScroll();
@@ -34,6 +34,18 @@ export function StoreHeader({
     window.addEventListener('popstate', leave);
     return () => window.removeEventListener('popstate', leave);
   }, []);
+  // A click on a bare part of the page names nothing the focus moved to, so the blur below cannot
+  // tell it from a tap on a result. The click itself says where it was. Heard before the page acts
+  // on it, while what was clicked is still there. The dimmed backdrop closes the search itself.
+  useEffect(() => {
+    if (!searching) return undefined;
+    const leave = (event) => {
+      if (event.target.closest('.store-search, .search-backdrop') || document.activeElement?.closest('.store-search')) return;
+      setSearching(false);
+    };
+    document.addEventListener('click', leave, true);
+    return () => document.removeEventListener('click', leave, true);
+  }, [searching]);
   const term = search.trim();
   const suggesting = searching && term.length >= minSearchLength;
   const className = ['store-topbar', hidden && !searching && 'is-hidden', searching && 'is-searching', suggesting && 'has-results']
@@ -81,7 +93,7 @@ export function StoreHeader({
           {suggesting && <SearchPanel term={term} types={types} typeCounts={typeCounts} navigate={navigate} onPick={stopSearching} />}
         </form>
       </div>
-      <HeaderActions announce={announce} account={account} cart={cart} count={cartCount} navigate={navigate} />
+      <HeaderActions account={account} cart={cart} count={cartCount} navigate={navigate} />
     </div>
     <CategoryNav route={route} navigate={navigate} hasPromotions={hasPromotions} types={types} typeCounts={typeCounts} />
   </header>;

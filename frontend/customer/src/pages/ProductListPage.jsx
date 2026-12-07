@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader } from '../components/common/Loader.jsx';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { number, rowRange } from '../../../shared/utils/format.js';
+import { number } from '../../../shared/utils/format.js';
 import { homeRoute } from '../routes/route.js';
 import { Breadcrumb } from '../components/common/Breadcrumb.jsx';
 import { RouteLink } from '../components/common/RouteLink.jsx';
@@ -47,7 +47,12 @@ export function ProductListPage({
           </ul>
 
           <footer className="store-pagination">
-            <span>{rowRange(catalog.page, catalog.pageSize, catalog.total)}</span>
+            <span>{t('list.range', {
+              count: catalog.total,
+              first: number.format((catalog.page - 1) * catalog.pageSize + 1),
+              last: number.format(Math.min(catalog.page * catalog.pageSize, catalog.total)),
+              total: number.format(catalog.total),
+            })}</span>
             <div className="pagination-controls">
               <button type="button" disabled={catalog.page <= 1} onClick={() => turnTo(Math.max(1, catalog.page - 1))}
                 aria-label={t('list.previousPage')}>
