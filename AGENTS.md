@@ -98,6 +98,8 @@ public/admin/, public/customer/   ผลลัพธ์ build + web.config แ�
 
 path ขึ้นต้นตาม `APP_BASE_PATH` ถ้ามีการตั้งค่า ฝั่ง admin และลูกค้าตอบเป็น JSON ยกเว้นคำขอรูป ข้อผิดพลาดมีรูปแบบ `{ "error": "<code>" }`
 
+`GET /` (หน้าแรกของ API) ตอบ `{ "service": "API", "status": "ok" }` โดยไม่ใช้ session และไม่ตรวจฐานข้อมูล ที่อยู่อื่นที่ไม่มีได้ `404` `not_found`
+
 เพิ่ม action ใหม่ที่ไฟล์ใน `backend/routes/` ที่เดียว ในรูปแบบ `action => [HTTP method, controller, handler]` โดย controller ฝั่ง admin รับ `(Config, Session)` และฝั่งลูกค้ารับ `(Config)` มี `RoutesTest.php` ตรวจว่าทุก route เรียกได้ ถ้า action ไม่มีจะได้ `404` ถ้า method ผิดจะได้ `405`
 
 ### Admin: `/admin/<action>`

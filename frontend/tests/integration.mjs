@@ -125,6 +125,9 @@ assert.equal(wwwRedirect.headers.location, 'http://shop.localhost:8094/cart/');
 
 assert.equal((await rawRequest({ host: 'unknown.localhost:8094', path: '/admin/session' })).status, 404);
 assert.equal((await rawRequest({ host: API_HOST, path: '/admin/unknown-action' })).status, 404);
+const apiRoot = await rawRequest({ host: API_HOST, path: '/' });
+assert.equal(apiRoot.status, 200);
+assert.deepEqual(JSON.parse(apiRoot.text()), { service: 'API', status: 'ok' });
 
 // 2. Admin unauthenticated rejection, CORS, CSRF, and login.
 assert.equal((await admin.request('products')).status, 401);

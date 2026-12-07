@@ -48,6 +48,11 @@ final readonly class Api
             }
         }
 
+        // The bare API address only says that the service is up. It reads no session and no database.
+        if ($method === 'GET' && $routePath === '/') {
+            self::respond(['service' => 'API', 'status' => 'ok']);
+        }
+
         // 2. Customer API (/customer/<action>)
         if (str_starts_with($routePath, '/customer/')) {
             Cors::handle($this->config, 'customer', $method);
