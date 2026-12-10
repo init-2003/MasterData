@@ -31,6 +31,8 @@
 
 /* A new page. The account pages keep their menu, so only the content beside it comes in again. */
 .store-main > :not(.sr-only), .account-content > *, .login-card { animation: rise-in var(--motion-slow) ease-out; }
+/* The loading screen stands over the page at once; it does not rise in over it. */
+.store-main > .loading-screen.is-over { animation: none; }
 
 /* Content that arrives after its page */
 .product-card, .product-view, .product-tabs, .order-card, .order-summary, .info-card, .profile-card,

@@ -14,4 +14,5 @@
 
 /* Nothing shows for the first 200ms, so a quick load does not flash. */
 .loader { animation: loader-in 250ms ease 200ms backwards; }
+.loader.is-instant { animation: none; }
 @keyframes loader-in { from { opacity: 0; scale: .9; } }

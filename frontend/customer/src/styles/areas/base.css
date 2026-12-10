@@ -46,7 +46,7 @@
 
 .loading-screen { min-height: 100svh; display: grid; place-content: center; background: #fff; }
 /* Over the page, under the menus, so a page still being built shows nothing but the loading picture. */
-.loading-screen.is-over { position: fixed; inset: 0; z-index: 25; }
+.loading-screen.is-over { position: fixed; inset: 0; z-index: 25; animation: none; }
 
 /* Every box a customer types in is 16px, whatever surrounds it. Smaller text there also makes
    iPhones zoom the page in when the box is touched. */

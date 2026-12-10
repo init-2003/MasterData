@@ -37,8 +37,9 @@ const turn = (frame) => `rotate(${frame.start % 360} 50 50)`;
 
 // The shop's loading picture. `small` leaves out the glass tile, and `silent` is for a place
 // that already says it is loading. It appears only after a short wait (see loader.css), so a
-// quick load shows nothing, and it never holds back what has arrived.
-export function Loader({ small = false, silent = false }) {
+// quick load shows nothing, and it never holds back what has arrived. `instant` is for a loading screen that
+// follows another one, so the picture does not vanish and fade in again between them.
+export function Loader({ small = false, silent = false, instant = false }) {
   const { t } = useTranslation();
   const gradient = `loader-${useId().replace(/[^A-Za-z0-9]/g, '')}`;
   const arcRef = useRef(null);
@@ -65,7 +66,7 @@ export function Loader({ small = false, silent = false }) {
     return () => cancelAnimationFrame(request);
   }, []);
 
-  return <span className={small ? 'loader is-small' : 'loader'} role={silent ? undefined : 'status'}>
+  return <span className={['loader', small && 'is-small', instant && 'is-instant'].filter(Boolean).join(' ')} role={silent ? undefined : 'status'}>
     <span className="loader-tile" aria-hidden="true">
       <svg className="loader-face" viewBox="0 0 100 100" focusable="false">
         <defs>

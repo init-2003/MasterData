@@ -108,7 +108,7 @@ function ShopRoot() {
   }, []);
 
   if (session.status === 'loading') {
-    return <div className="loading-screen" aria-busy="true"><Loader /></div>;
+    return <div className="loading-screen" aria-busy="true"><Loader instant /></div>;
   }
   if (session.status === 'error') {
     return <div className="loading-screen">

@@ -39,11 +39,10 @@ export function HomePage({ ready = true, slides, onSale, levelPromos, rowTypes, 
     setDone(true);
   }, [done, ready, grace, waiting, gaveUp]);
 
-  if (!ready && !done) return <div className="loading-screen is-over" aria-busy="true"><Loader /></div>;
-
+  // One shape for both stages, so the loading screen is not made anew when the page behind it starts.
   return <>
-    {!done && <div className="loading-screen is-over" aria-busy="true"><Loader /></div>}
-    <div className="is-browse browse-main">
+    {!done && <div className="loading-screen is-over" aria-busy="true"><Loader instant /></div>}
+    {(ready || done) && <div className="is-browse browse-main">
       {(slides.length > 0 || onSale.length > 0 || levelPromos.length > 0) && <div id="promotions" className="store-promotions">
         <CarouselSection slides={slides} onImageError={onImageError} />
         <CampaignRail id="sale" title={t('home.sale')} items={onSale} onImageError={onImageError} />
@@ -52,6 +51,6 @@ export function HomePage({ ready = true, slides, onSale, levelPromos, rowTypes, 
 
       {rowTypes.map((type, index) => <ProductRow key={type} index={index} type={type}
         navigate={navigate} onSelect={onSelect} onAddToCart={onAddToCart} onWait={onWait} />)}
-    </div>
+    </div>}
   </>;
 }
