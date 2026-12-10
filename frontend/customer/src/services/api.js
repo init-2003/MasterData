@@ -57,6 +57,11 @@ export async function fetchSession(signal) {
   return keepToken(await request('session', { signal }));
 }
 
+export async function openOrderLink(body, signal) {
+  await fetchSession(signal);
+  return request('open-order-link', { method: 'POST', body, signal });
+}
+
 export async function postCustomer(action, body) {
   try {
     return await request(action, { method: 'POST', body });

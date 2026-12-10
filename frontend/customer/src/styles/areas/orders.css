@@ -9,7 +9,7 @@
 .order-card-image .image-placeholder img { width: 55%; }
 .order-card-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .order-card-name small { display: block; font-weight: 400; color: #6b7280; }
-.order-card-price { font-size: var(--text-lg); color: var(--color-money); }
+.order-card-price { font-size: var(--text-lg); color: var(--color-ink); }
 @media (max-width: 760px) {
   .order-card-lines li { grid-template-columns: 4rem minmax(0, 1fr); gap: .75rem 1rem; }
   .order-card-image { width: 4rem; height: 4rem; }
@@ -48,16 +48,16 @@
 .order-done-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
 .order-done-head p { margin: 0; color: #4b5563; }
 .order-done-head.is-placed { padding: 1.5rem; border: 1px solid var(--color-hairline); border-radius: var(--ui-radius); background: #fff; box-shadow: 0 3px 12px rgb(18 17 17 / .08); }
-.order-done-badge { display: grid; place-items: center; flex: none; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: linear-gradient(90deg, #1fcfbb, #93d633); color: #fff; }
-.order-done-badge svg { width: 2.25rem; height: 2.25rem; stroke-width: 3; }
+.order-done-badge { position: relative; flex: none; width: 4.5rem; height: 4.5rem; overflow: hidden; }
+.order-done-badge img { position: absolute; left: 50%; top: 52%; width: 6rem; height: 6rem; max-width: none; translate: -50% -52%; }
 .order-done-title { flex: 1 1 18rem; min-width: 0; display: grid; gap: .25rem; }
 /* No box: the name of the number, then the number with the copy button close beside it. */
 .order-done-number { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: .75rem; }
 .order-done-number span { grid-column: 1 / -1; font-size: var(--text-sm); }
 .order-done-number strong { font-size: var(--text-xl, 1.375rem); letter-spacing: .02em; color: var(--color-ink); }
-.order-done-copy { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.5rem; padding: .15rem .5rem; border-radius: var(--control-radius); font-size: var(--text-sm); color: var(--color-action-hover); }
+.order-done-copy { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.5rem; padding: .15rem .5rem; border-radius: var(--control-radius); font-size: var(--text-base); color: var(--color-ink); }
 .order-done-copy:hover { opacity: var(--hover-dim); }
-.order-done-copy svg { width: .9rem; height: .9rem; }
+.order-done-copy svg { width: 1.15rem; height: 1.15rem; }
 /* The lines at the left, and at the right what it comes to, where it goes and what happens next. */
 .order-done-body { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1.25rem; align-items: start; }
 .order-done-side { display: grid; gap: 1rem; }
@@ -65,16 +65,13 @@
 .order-done-lines .order-card-lines li { padding-inline: 0; }
 .order-done-lines .order-card-lines li:last-child { border-bottom: 0; }
 .order-done-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; }
-.order-done-date { display: flex; align-items: center; gap: .35rem; margin: 0; font-size: var(--text-sm); color: #6b7280; }
-.order-done-date svg { width: .9rem; height: .9rem; flex: none; }
-.order-done-total { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 0; padding-top: .75rem; border-top: 1px solid var(--color-hairline); color: var(--color-money); }
-.order-done-total span { color: #4b5563; }
-.order-done-place { display: flex; align-items: flex-start; gap: .75rem; }
+.order-done-grand { padding-top: .6rem; border-top: 1px solid var(--color-hairline); }
+.order-done-grand strong { font-size: var(--text-lg); font-weight: 400; color: var(--color-ink); }
+.order-done-place { display: block; }
 .order-done-place + .order-done-place { margin-top: .75rem; }
-.order-done-place svg { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .2rem; color: var(--color-action-hover); }
 .order-done-place strong { display: block; }
 /* The way of the order in three steps: a dot for each, joined by a line. Done is filled in the colour of the page, the one the shop is at is ringed, and those to come are empty. */
-.order-progress { display: flex; flex-wrap: wrap; gap: 1.25rem 0; margin: 0; padding: .5rem 0; list-style: none; }
+.order-progress { display: flex; flex-wrap: wrap; gap: 1.25rem 0; margin: 0; padding: 1.5rem; border: 1px solid var(--color-hairline); border-radius: var(--ui-radius); background: #fff; box-shadow: 0 3px 12px rgb(18 17 17 / .08); list-style: none; }
 .order-progress-step { position: relative; display: flex; flex: 1 1 12rem; align-items: center; gap: .75rem; min-width: 0; }
 .order-progress-step:last-child { flex: 0 1 auto; }
 .order-progress-step:not(:last-child)::after { content: ''; flex: 1; min-width: 1rem; height: 2px; margin-inline: .75rem; background: var(--color-hairline); }
@@ -95,12 +92,10 @@
   .order-progress-step:not(:last-child)::after { position: absolute; left: calc(1.75rem - 1px); top: 3.75rem; bottom: .25rem; flex: none; width: 2px; height: auto; min-width: 0; margin: 0; }
 }
 .order-progress-cancelled { margin: 0; padding: .875rem 1.25rem; border-radius: var(--ui-radius); background: #fff0ee; font-weight: 700; color: #9b241b; }
-.order-done-total strong { font-size: var(--text-2xl); }
 .order-done-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; color: #374151; }
-.order-done-next { margin: 0; padding: .75rem 1rem; border-radius: var(--ui-radius); background: var(--color-subtle); font-size: var(--text-sm); line-height: 1.6; color: #4b5563; }
 .order-done-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: .75rem; }
-.order-done-print { display: inline-flex; align-items: center; gap: .4rem; }
-.order-done-print svg { width: 1rem; height: 1rem; }
+.order-done-document { display: inline-flex; align-items: center; gap: .4rem; }
+.order-done-document svg { width: 1rem; height: 1rem; }
 @media (max-width: 900px) {
   .order-done-body { grid-template-columns: minmax(0, 1fr); }
 }
@@ -134,83 +129,145 @@
 .order-view-head .order-status[data-status='4'] { color: #9b241b; }
 .order-view-head p { display: flex; align-items: center; gap: .4rem; margin-top: .35rem; color: #4b5563; }
 .order-view-head p svg { width: 1rem; height: 1rem; }
-.order-view-print { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.25rem; margin-top: .75rem; padding: .3rem .9rem; border-radius: var(--control-radius); background: var(--color-dark); color: #fff; font-size: var(--text-sm); font-weight: 700; }
-.order-view-print:hover { opacity: var(--hover-dim); }
-.order-view-print svg { width: .9rem; height: .9rem; }
+.order-view-document { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.25rem; margin-top: .75rem; padding: .3rem .9rem; border-radius: var(--control-radius); background: var(--color-dark); color: #fff; font-size: var(--text-sm); font-weight: 700; }
+.order-view-document:hover { opacity: var(--hover-dim); }
+.order-view-document svg { width: .9rem; height: .9rem; }
 /* The cards are framed like those of the account page, and their titles are large and pink with a small arrow. */
 .order-view-card { padding: 1rem 1.25rem; border: 1px solid transparent; border-top-width: 3px; border-radius: var(--ui-radius); background: linear-gradient(#fff, #fff) padding-box, linear-gradient(180deg, transparent .25rem, var(--color-hairline) 4.5rem) border-box, linear-gradient(90deg, #1fcfbb, #93d633) border-box; box-shadow: 0 3px 12px rgb(18 17 17 / .08); }
 .order-view-card > h4 { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; padding-bottom: .75rem; border-bottom: 1px solid var(--color-hairline); font-size: var(--text-lg); font-weight: 800; color: var(--color-ink); }
 .order-view-card > h4::after { content: ''; flex: none; width: .7rem; height: .7rem; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.order-view-scroll { overflow-x: auto; }
-.order-lines { width: 100%; border-collapse: collapse; text-align: left; }
-.order-lines th, .order-lines td { padding: .75rem .5rem; vertical-align: top; }
-.order-lines thead th { font-weight: 600; color: #4b5563; }
-.order-lines tbody th { font-weight: 400; }
-.order-lines tbody tr { border-top: 1px solid var(--color-hairline); }
-.order-lines th:nth-child(n + 3), .order-lines td:nth-child(n + 3) { text-align: right; white-space: nowrap; }
-.order-lines td:nth-child(3), .order-lines td:nth-child(5) { font-weight: 700; color: var(--color-money); }
-.order-line-name { display: flex; align-items: center; gap: .75rem; min-width: 12rem; overflow-wrap: anywhere; }
-.order-line-image { position: relative; flex: none; width: 3rem; height: 3rem; overflow: hidden; border-radius: var(--ui-radius); }
-.order-line-image .product-photo { padding: 0; }
-.order-line-image .image-placeholder { background: #fff; }
-.order-line-image .image-placeholder img { width: 55%; }
-.order-view-total { display: flex; justify-content: flex-end; gap: 2rem; margin-top: .5rem; padding-top: .75rem; border-top: 1px solid var(--color-hairline); font-weight: 700; }
-.order-view-total strong { color: var(--color-money); }
-.order-view-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 3rem; }
-.order-view-info h5 { margin-bottom: .5rem; font-size: var(--text-base); font-weight: 700; color: var(--color-ink); }
-.order-view-info p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
-@media (max-width: 760px) {
-  .order-view-info { grid-template-columns: minmax(0, 1fr); }
-  .order-lines thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .order-lines, .order-lines tbody, .order-lines tr, .order-lines th, .order-lines td { display: block; }
-  .order-lines th, .order-lines td { padding: .25rem 0; text-align: left; }
-  .order-lines td { display: flex; justify-content: space-between; gap: 1rem; text-align: right; }
-  .order-lines td::before { content: attr(data-label); color: #6b7280; text-align: left; }
-  .order-lines tbody tr { padding-block: .5rem; }
+.order-view-total { display: flex; justify-content: flex-end; gap: 2rem; margin: .5rem 0 0; padding-top: .75rem; border-top: 1px solid var(--color-hairline); }
+.order-view-side { display: grid; gap: 1rem; }
+@media screen {
+  .purchase-order-viewer { min-height: 100svh; padding: clamp(.75rem, 3vw, 2rem); background: var(--color-subtle); }
+  .purchase-order-toolbar, .purchase-order-notice { max-width: 210mm; margin-inline: auto; }
+  .purchase-order-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .75rem; margin-bottom: 1rem; border: 1px solid var(--color-hairline); border-radius: var(--ui-radius); background: #fff; }
+  .purchase-order-toolbar h1 { flex: 1; font-size: var(--text-base); font-weight: 700; overflow-wrap: anywhere; }
+  .purchase-order-toolbar :is(a, button) { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; }
+  .purchase-order-toolbar svg { width: 1rem; height: 1rem; flex: none; }
+  .purchase-order-toolbar .purchase-order-back { width: 2.75rem; padding-inline: 0; justify-content: center; border: 0; }
+  .purchase-order-loading {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: .75rem;
+    min-height: clamp(14rem, 45svh, 24rem);
+    background: #fff;
+  }
+  .order-share-controls { display: grid; gap: .65rem; padding: .75rem; margin-bottom: 1rem; border: 1px solid var(--color-hairline); border-radius: var(--ui-radius); background: #fff; }
+  .order-share-actions, .order-share-url { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .order-share-controls p { font-size: var(--text-sm); }
+  .order-share-url input { flex: 1 1 15rem; min-width: 0; padding: .4rem .6rem; border: 1px solid var(--color-hairline); border-radius: var(--control-radius); }
+  .purchase-order-paper { container-type: inline-size; max-width: 210mm; margin-inline: auto; overflow-x: auto; background: #fff; box-shadow: 0 2px 12px #0001; }
+  .purchase-order-paper .order-document { width: 210mm; min-height: 297mm; zoom: min(1, calc(100cqi / 210mm)); }
+  @media (max-width: 540px) {
+    .purchase-order-toolbar h1 { order: -1; flex-basis: 100%; }
+  }
 }
+
 @media print {
-  .order-view-print { display: none; }
+  /* Leave no space for browser headers and footers. Repeat the document padding on each sheet. */
+  @page order-document { size: A4; margin: 0; }
+  .purchase-order-toolbar, .purchase-order-notice { display: none; }
+  .purchase-order-paper { page: order-document; }
+  .order-document { box-decoration-break: clone; }
 }
-/* The formal order document. It is out of sight on screen. Printing hides every other thing under the
-   body and sets this on A4: the seller and title, the two parties, the lines, the total in words, and
-   the places to sign. */
-.order-document-print { display: none; }
-@media print {
-  @page { size: A4; margin: 14mm 15mm; }
-  body > *:not(.order-document-print) { display: none !important; }
-  body { background: #fff; }
-  .order-document-print { display: block; }
-  .order-document { color: #111; font-size: 10.5pt; line-height: 1.5; }
-  .doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12mm; padding-bottom: 5mm; border-bottom: 2pt solid #111; }
-  .doc-seller { display: grid; gap: 2mm; max-width: 95mm; }
-  .doc-seller img { width: 30mm; height: auto; }
-  .doc-seller p { margin: 0; }
-  .doc-title { text-align: right; }
-  .doc-title h1 { margin: 0; font-size: 22pt; font-weight: 800; line-height: 1.2; }
-  .doc-title > p { margin: 0 0 3mm; letter-spacing: .2em; font-size: 8.5pt; color: #444; }
-  .doc-title dl { display: grid; gap: 1mm; margin: 0; }
-  .doc-title dl div { display: flex; justify-content: flex-end; gap: 4mm; }
-  .doc-title dt { color: #444; }
-  .doc-title dd { min-width: 38mm; margin: 0; font-weight: 700; }
-  .doc-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 6mm; }
-  .doc-parties section { padding: 3mm 4mm; border: .75pt solid #888; }
-  .doc-parties h2 { margin: 0 0 1.5mm; font-size: 10pt; font-weight: 800; }
-  .doc-parties p { display: grid; margin: 0; overflow-wrap: anywhere; }
-  .doc-lines { width: 100%; margin-top: 6mm; border-collapse: collapse; }
-  .doc-lines th, .doc-lines td { padding: 1.8mm 2mm; border: .75pt solid #888; vertical-align: top; }
-  .doc-lines thead th { background: #eee; font-weight: 800; text-align: center; }
-  .doc-lines tbody tr { break-inside: avoid; }
-  .doc-lines td:nth-child(1), .doc-lines td:nth-child(4), .doc-lines td:nth-child(5) { text-align: center; }
-  .doc-lines td:nth-child(6), .doc-lines td:nth-child(7) { text-align: right; white-space: nowrap; }
-  .doc-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 3mm 8mm; margin-top: 3mm; padding: 2.5mm 3mm; border: .75pt solid #888; break-inside: avoid; }
-  .doc-total p { margin: 0; }
-  .doc-sum { display: flex; gap: 8mm; font-size: 12pt; font-weight: 800; }
-  .doc-remark { margin: 4mm 0 0; overflow-wrap: anywhere; }
-  .doc-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 20mm; margin-top: 22mm; text-align: center; break-inside: avoid; }
-  .doc-signs span { display: block; height: 0; margin-bottom: 2mm; border-bottom: .75pt solid #111; }
-  .doc-signs p { margin: 0; }
-  .doc-foot { margin-top: 12mm; padding-top: 3mm; border-top: .75pt solid #888; text-align: center; font-size: 8.5pt; color: #444; }
+
+/* Shared A4 typography and layout. */
+@font-face {
+  font-family: Sarabun;
+  src: url('../../assets/fonts/sarabun/sarabun-thai-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
 }
+@font-face {
+  font-family: Sarabun;
+  src: url('../../assets/fonts/sarabun/sarabun-thai-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: Sarabun;
+  src: url('../../assets/fonts/sarabun/sarabun-thai-800-normal.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: Sarabun;
+  src: url('../../assets/fonts/sarabun/sarabun-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: Sarabun;
+  src: url('../../assets/fonts/sarabun/sarabun-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: Sarabun;
+  src: url('../../assets/fonts/sarabun/sarabun-latin-800-normal.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+.order-document {
+  padding: 14mm 15mm;
+  color: #111;
+  font-family: Sarabun, var(--font-sans);
+  font-size: 10.5pt;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.doc-head { display: flex; justify-content: space-between; align-items: center; gap: 5mm; padding-bottom: 3mm; border-bottom: 1.5pt solid #111; }
+.doc-seller { display: flex; align-items: center; flex: 1; gap: 3mm; min-width: 0; }
+.doc-seller img { width: 18mm; height: 18mm; flex: none; object-fit: contain; }
+.doc-seller strong { display: block; font-size: 14pt; line-height: 1.25; }
+.doc-seller p { margin: 0; font-size: 10pt; line-height: 1.35; }
+.doc-seller-address { white-space: pre-line; }
+.doc-title { margin: 0; max-width: 45%; font-size: 17pt; font-weight: 800; line-height: 1.2; text-align: right; }
+.doc-details, .doc-lines { margin-top: 3mm; }
+.doc-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3mm; }
+.doc-details section { padding: 2mm 3mm; border: .75pt solid #111; }
+.doc-details h3 { margin: 0 0 1mm; font-size: 11pt; font-weight: 800; }
+.doc-details :is(dl, dd, p) { margin: 0; }
+.doc-details :is(dt, dd) { display: inline; }
+.doc-details dt { font-weight: 700; }
+.doc-lines { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.doc-col-sequence { width: 15mm; }
+.doc-col-quantity-unit { width: 16mm; }
+.doc-col-money { width: 27mm; }
+.doc-lines th, .doc-lines td {
+  padding: 1.8mm 2mm;
+  border-block-end: .75pt solid #000;
+  border-inline-end: .75pt solid #000;
+  vertical-align: top;
+}
+.doc-lines tr > :first-child { border-inline-start: .75pt solid #000; }
+.doc-lines thead th { border-block-start: .75pt solid #000; background: #eee; font-weight: 800; text-align: center; }
+.doc-lines thead th:first-child { white-space: nowrap; }
+.doc-lines tbody tr { break-inside: avoid; }
+.doc-lines-filler td { padding: 0; }
+.doc-items td:is(:nth-child(1), :nth-child(3), :nth-child(4)) { text-align: center; }
+.doc-items td:nth-child(n + 5), .doc-total-amount { text-align: right; white-space: nowrap; }
+.doc-summary { break-inside: avoid; }
+.doc-total-label { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 3mm; }
+.doc-words { font-weight: 400; text-align: left; }
+.doc-total-label strong { margin-inline-start: auto; text-align: right; }
+.doc-total-amount { font-weight: 700; }
+.doc-remark {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.doc-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 20mm; margin-top: 22mm; text-align: center; break-inside: avoid; }
+.doc-signs span { display: block; height: 0; margin-bottom: 2mm; border-bottom: .75pt solid #111; }
+.doc-signs p { margin: 0; }
+.doc-foot { margin-top: 12mm; padding-top: 3mm; border-top: .75pt solid #888; text-align: center; font-size: 8.5pt; color: #444; }
 /* Nothing to list: a drawing of a clipboard with a line under it. */
 .orders-empty { display: grid; justify-items: center; gap: .75rem; padding: 2rem 1rem; text-align: center; }
 .orders-empty svg { width: 10rem; height: auto; }

@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1fcfbb"/><stop offset="1" stop-color="#93d633"/></linearGradient></defs>
-<path d="M30 16l15 6.5v18L30 48 15 40.5v-18z" fill="#fff" stroke="#12302c" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M15 22.5L30 30l15-7.5M30 30v18" stroke="#12302c" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="46" cy="42" r="12" fill="url(#g)" stroke="#12302c" stroke-width="2.5"/>
-<path d="M40.5 42.5l4 4 7-8" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="7 12 62 62" fill="none">
+<path d="M22 18h34v44l-5.7-4-5.6 4-5.7-4-5.6 4-5.7-4-5.7 4z" fill="#f2c879"/>
+<path d="M26 22h26v34l-2.6-1.8-3.4 2.4-3.4-2.4-3.4 2.4-3.4-2.4-3.4 2.4-3-2.4z" fill="#fff"/>
+<g fill="#cfd8dc"><rect x="31" y="29" width="16" height="3" rx="1.5"/><rect x="31" y="36" width="16" height="3" rx="1.5"/><rect x="31" y="43" width="9" height="3" rx="1.5"/></g>
+<circle cx="56" cy="56" r="11" fill="#fff"/><circle cx="56" cy="56" r="8.5" fill="#7fb5ab"/>
+<path d="M51.5 56.5l3.3 3.3 6-6.8" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

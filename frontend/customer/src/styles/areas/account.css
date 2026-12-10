@@ -1,6 +1,8 @@
 /* Account pages: the menu beside the page, with no frame around it. */
 .account-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2.5rem; align-items: start; padding-top: .75rem; }
 .account-content { min-width: 0; }
+/* Beside the menu, the loading picture stands in the middle of the page part, not of the whole screen. */
+.account-content .store-loading { position: static; min-height: calc(100svh - 16rem); }
 .account-content .account-page { max-width: none; margin: 0; padding-top: 0; }
 .account-menu ul { margin: 0; padding: 0; list-style: none; }
 .account-menu li { border-bottom: 1px dashed var(--color-hairline); }

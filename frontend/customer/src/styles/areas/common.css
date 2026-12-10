@@ -5,7 +5,7 @@
 .search-box input::-webkit-search-cancel-button { display: none; }
 .search-clear { position: absolute; right: .35rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--control-radius); color: #4b5563; }
 
-.store-loading { display: grid; place-items: center; min-height: 12rem; }
+.store-loading { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; pointer-events: none; }
 .store-alert { padding: 1rem; border-radius: var(--ui-radius); background: #fff0ee; color: #9b241b; }
 .store-alert button { margin-left: .5rem; text-decoration: underline; font-weight: 700; }
 .store-empty { padding: 2.5rem 1rem; border-radius: var(--ui-radius); background: var(--color-tint); text-align: center; font-weight: 600; color: var(--color-dark); }
@@ -22,3 +22,16 @@
 
 .store-empty a, .store-alert a { margin-left: .5rem; text-decoration: underline; font-weight: 700; }
 .icon-button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: var(--control-radius); background: #fff; color: var(--color-ink); }
+/* A picture fades in once it has loaded (FadeImage). While it waits, the frame around it shows a soft grey that
+   gently sweeps, so the page keeps its shape. */
+.fade-img { transition: opacity 300ms ease; }
+.fade-img:not([data-loaded]) { opacity: 0; }
+.store-carousel:has(.carousel-current .fade-img:not([data-loaded])), .campaign-tile:has(.fade-img:not([data-loaded])), .product-tile-image:has(.fade-img:not([data-loaded])) {
+  background: linear-gradient(100deg, #eef0f2 30%, #f7f8f9 50%, #eef0f2 70%) 0 0 / 250% 100%;
+  animation: image-wait 1.4s ease-in-out infinite;
+}
+@keyframes image-wait { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .fade-img { transition: none; }
+  .store-carousel:has(.carousel-current .fade-img:not([data-loaded])), .campaign-tile:has(.fade-img:not([data-loaded])), .product-tile-image:has(.fade-img:not([data-loaded])) { animation: none; background: #eef0f2; }
+}

@@ -43,7 +43,7 @@ it('follows the language in messages, titles and formats that are not components
   expect(loginError({ code: 'invalid_credentials' })).toBe('The username or password is not correct');
   expect(loginProblems('', '')).toEqual({ username: 'Please enter your username or customer ID', password: 'Please enter your password' });
   expect(cartMessages.save).toBe('Could not save the cart. The latest cart has been loaded');
-  expect(pageTitle(listRoute({ q: 'soap' }))).toBe('Search results for "soap" | SPTC.');
+  expect(pageTitle(listRoute({ q: 'soap' }))).toBe('Search results for "soap" | SPTC');
   expect(statusName({ status: '3', statusName: 'ออกใบเสร็จแล้ว' })).toBe('Receipt issued');
   // A state with no name of ours keeps the name the shop saved.
   expect(statusName({ status: '9', statusName: 'รอตรวจสอบ' })).toBe('รอตรวจสอบ');
@@ -52,7 +52,7 @@ it('follows the language in messages, titles and formats that are not components
   setLanguage('th');
   expect(statusName({ status: '1', statusName: '' })).toBe('กำลังดำเนินการ');
   expect(amountWords('1833')).toBe('หนึ่งพันแปดร้อยสามสิบสามบาทถ้วน');
-  expect(orderDate('2026-12-02T15:31:00')).toContain('2569');
+  expect(orderDate('2026-12-02T15:31:00')).toBe('2 ธ.ค. 2026 15:31');
 });
 
 it('says one item and many items in English, and one form in Thai', () => {

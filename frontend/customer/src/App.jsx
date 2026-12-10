@@ -6,7 +6,7 @@ import { productRowTypes } from './utils/storefront.js';
 import { cartPieces } from './store/cart-store.js';
 import { prefersReducedMotion } from './utils/motion.js';
 import { accountViews, cartRoute, listRoute, orderRoute, pageTitle, productRoute, routeHref } from './routes/route.js';
-import { useRoute } from './routes/use-route.js';
+import { keepSection, useRoute } from './routes/use-route.js';
 import { AppRoutes } from './routes/AppRoutes.jsx';
 import { fetchPublic } from './services/api.js';
 import { useNotice } from './services/use-notice.js';
@@ -17,6 +17,7 @@ import { AddedToCartDialog } from './components/cart/AddedToCartDialog.jsx';
 import { WelcomePopup } from './components/home/WelcomePopup.jsx';
 import { StoreHeader } from './layouts/StoreHeader.jsx';
 import { CheckoutHeader } from './layouts/CheckoutHeader.jsx';
+import { PurchaseOrderPage } from './pages/PurchaseOrderPage.jsx';
 
 const toList = { type: 'top', focus: 'heading' };
 const emptyCatalog = { items: [], page: 1, pageSize: 24, total: 0, totalPages: 1 };
@@ -33,7 +34,8 @@ export function App({ account, cart }) {
   const accountView = accountViews.includes(route.view) ? route.view : '';
   const listing = route.view === 'list';
   const productView = route.view === 'product';
-  const home = !listing && !productView && !accountView;
+  const purchaseOrder = route.view === 'purchaseOrder';
+  const home = !listing && !productView && !accountView && !purchaseOrder;
   const storefront = useStorefront(home, account.customer.id);
   const { notice, announce } = useNotice();
   // The product just put in the cart, shown in a dialog with the whole cart.
@@ -186,12 +188,13 @@ export function App({ account, cart }) {
       }
       afterRender.current = null;
       window.scrollTo({ top: task.y, behavior: 'instant' });
+      keepSection(task);
     };
     attempt();
     return () => cancelAnimationFrame(frame);
   }, [route, listing, loadingCatalog, hasPromotions, filters.loaded, afterRender]);
 
-  const homeProps = { slides, onSale, levelPromos, rowTypes, onImageError: markBroken, onSelect: openProduct, onAddToCart: addAndShow };
+  const homeProps = { ready: storefront.loaded, slides, onSale, levelPromos, rowTypes, onImageError: markBroken, onSelect: openProduct, onAddToCart: addAndShow };
   const listProps = {
     catalog, loading: loadingCatalog, error: catalogError, unknownType,
     onRetry: () => setCatalogAttempt((value) => value + 1), onSelect: openProduct, onAddToCart: addAndShow,
@@ -217,6 +220,8 @@ export function App({ account, cart }) {
     onAddToCart: addAndShow,
     onBuyNow: buyNow,
   };
+
+  if (purchaseOrder) return <PurchaseOrderPage key={route.order} id={route.order} navigate={navigate} />;
 
   return <div id="top" className="store-layout">
     {accountView === 'checkout' || accountView === 'order' ? <CheckoutHeader navigate={navigate} demo={storefront.demo} done={accountView === 'order'} />

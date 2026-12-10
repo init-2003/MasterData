@@ -43,6 +43,21 @@ export const ordersRoute = Object.freeze({ ...homeRoute, view: 'orders' });
 // `order` is the page after placing an order; `historyOrder` is the same order opened from the list.
 export const orderRoute = (order) => ({ ...homeRoute, view: 'order', order });
 export const historyOrderRoute = (order) => ({ ...homeRoute, view: 'historyOrder', order });
+export const purchaseOrderRoute = (order) => ({ ...homeRoute, view: 'purchaseOrder', order });
+
+export function readOrderLink(location) {
+  const route = parseRoute(location.pathname);
+  if (route.view !== 'purchaseOrder') return null;
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (!params.has('user') && !params.has('code')) return null;
+  return { id: route.order, user: params.get('user') ?? '', code: params.get('code') ?? '' };
+}
+
+export function orderLinkHref({ id, user, code }, apiBase) {
+  const url = new URL(apiBase + routeHref(purchaseOrderRoute(id), '/'));
+  url.search = new URLSearchParams({ cususer: user, cuspass: code }).toString();
+  return url.href;
+}
 
 // The tabs of the order list other than the first, which is the list with no status. The list's tab is in the address so that a refresh keeps it.
 export const orderStatuses = ['doing', 'done', 'cancelled'];
@@ -127,6 +142,11 @@ export function parseRoute(address, base = appBase) {
   // The account pages used to be at `account` and `account/address`.
   if (path === 'account') return { ...homeRoute, view: 'account' };
   if (path === 'account/address') return { ...homeRoute, view: 'address' };
+  // Accept the old order-first address as well as the canonical viewer-first address.
+  if (parts.length === 3 && parts[0] === 'orders' && (parts[1] === 'purchase-order-viewer' || parts[2] === 'purchase-order-viewer')) {
+    const number = parts[1] === 'purchase-order-viewer' ? parts[2] : parts[1];
+    return orderNumber.test(number) ? purchaseOrderRoute(number) : { ...homeRoute };
+  }
   if (path.startsWith('orders/view/')) {
     const number = path.slice('orders/view/'.length);
     return orderNumber.test(number) ? historyOrderRoute(number) : { ...homeRoute };
@@ -149,6 +169,7 @@ export function parseRoute(address, base = appBase) {
 export function routeHref(route, base = appBase) {
   if (route.view === 'order') return `${base}orders/${encodeURIComponent(route.order)}/`;
   if (route.view === 'historyOrder') return `${base}orders/view/${encodeURIComponent(route.order)}/`;
+  if (route.view === 'purchaseOrder') return `${base}orders/purchase-order-viewer/${encodeURIComponent(route.order)}/`;
   if (route.view === 'orders' && route.status) return `${base}${accountPaths.orders}/?${new URLSearchParams({ status: route.status })}`;
   if (accountPaths[route.view]) return `${base}${accountPaths[route.view]}/`;
   if (route.view === 'product') {
@@ -188,11 +209,12 @@ export function afterLoginHref(address, base = appBase) {
 const accountTitles = ['cart', 'checkout', 'orders', 'account', 'address'];
 
 export function pageTitle(route, productName) {
-  if (productName) return `${productName} | SPTC.`;
+  if (productName) return `${productName} | SPTC`;
+  if (route.view === 'purchaseOrder') return `SPTC-PO-${route.order}`;
   if (route.view === 'order' || route.view === 'historyOrder') return t('titles.order', { id: route.order });
   if (route.view === 'product') return t('titles.product');
-  if (accountTitles.includes(route.view)) return `${t('titles.' + route.view)} | SPTC.`;
+  if (accountTitles.includes(route.view)) return `${t('titles.' + route.view)} | SPTC`;
   if (route.view !== 'list') return t('titles.home');
   if (route.q) return t('titles.search', { q: route.q });
-  return `${route.type} | SPTC.`;
+  return `${route.type} | SPTC`;
 }

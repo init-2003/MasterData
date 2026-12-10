@@ -1,16 +1,17 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleUserRound, LogOut, MapPin, Truck } from 'lucide-react';
+import { CircleUserRound, LogOut } from 'lucide-react';
 import { accountRoute, addressRoute, ordersRoute } from '../routes/route.js';
 import { useDismiss } from '../services/use-dismiss.js';
 import { useHoverOpen } from '../services/use-hover-open.js';
 import { RouteLink } from '../components/common/RouteLink.jsx';
+import { AddressArt, OrdersArt, ProfileArt } from '../components/account/MenuArt.jsx';
 
 const toPage = { type: 'top', focus: 'heading' };
 const shortcuts = [
-  { to: accountRoute, label: 'accountMenu.mine', Icon: CircleUserRound },
-  { to: addressRoute, label: 'accountMenu.address', Icon: MapPin },
-  { to: ordersRoute, label: 'accountMenu.orders', Icon: Truck },
+  { to: accountRoute, label: 'accountMenu.mine', Art: ProfileArt },
+  { to: addressRoute, label: 'accountMenu.address', Art: AddressArt },
+  { to: ordersRoute, label: 'accountMenu.orders', Art: OrdersArt },
 ];
 
 // The account button of a signed-in customer and the menu that drops from it.
@@ -41,13 +42,14 @@ export function AccountMenuContent({ customer, navigate, onSignOut }) {
   const { t } = useTranslation();
   return <>
     <p className="account-dropdown-who">
-      <strong>{customer.name || customer.id}</strong>
-      <span>{t('accountMenu.customerId', { id: customer.id })}</span>
+      {customer.name
+        ? <><strong>{customer.name}</strong><span>{t('accountMenu.customerId', { id: customer.id })}</span></>
+        : <strong>{customer.id}</strong>}
     </p>
     <nav aria-label={t('accountMenu.label')}>
       <ul>
-        {shortcuts.map(({ to, label, Icon }) => <li key={label}>
-          <RouteLink to={to} navigate={navigate} after={toPage}><Icon aria-hidden="true" /><span>{t(label)}</span></RouteLink>
+        {shortcuts.map(({ to, label, Art }) => <li key={label}>
+          <RouteLink to={to} navigate={navigate} after={toPage}><Art /><span>{t(label)}</span></RouteLink>
         </li>)}
       </ul>
     </nav>

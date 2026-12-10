@@ -25,7 +25,7 @@
 @media (760px < width <= 900px) {
   .campaign-rail:has(.campaign-tile:nth-child(3 of :not([data-rail-copy]))) [data-rail-copy] { display: block; }
 }
-.campaign-rail .rail-viewport { padding-bottom: .375rem; scroll-padding-inline: var(--campaign-peek); scroll-snap-type: none; }
+.campaign-rail .rail-viewport { padding-bottom: .375rem; margin-bottom: -.375rem; scroll-padding-inline: var(--campaign-peek); scroll-snap-type: none; }
 .campaign-rail .rail-list { gap: var(--campaign-gap); }
 .campaign-rail .campaign-tile { position: relative; width: calc((100% - 2 * var(--campaign-gap) - 2 * var(--campaign-peek)) / 3); border-radius: .5rem; overflow: hidden; box-shadow: 0 2px 6px rgb(0 0 0 / .16); }
 /* The size follows how many there are: one is as wide as the slides, two share the row, three share it in thirds,
@@ -111,6 +111,8 @@ html:has(.welcome-popup[open]) { overflow: hidden; }
 .product-row-filters button[aria-pressed='true'] { border-color: #3d4854; background: #3d4854; color: #fff; }
 .product-row-filters button:focus-visible { outline-offset: -2px; }
 .product-row-loading { display: grid; place-items: center; min-height: 24rem; }
+/* The row keeps its height while it waits, with no picture of its own: the page has one loading screen. */
+.product-row-loading .loader { display: none; }
 .product-rail .rail-list > li { width: calc((100% - 4.5rem) / 4); }
 /* The arrows stand beside the cards, never on them: in a gutter on each side, and outside the page's
    width where the screen has room, so the cards line up with the bar above. */

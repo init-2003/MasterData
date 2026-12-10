@@ -1,14 +1,27 @@
 import { expect, it } from 'vitest';
 import {
   accountRoute, addressRoute, afterLoginHref, cartRoute, checkoutRoute, historyOrderRoute, homeRoute, listRoute, loginHref, orderRoute, ordersRoute,
-  parseRoute, productRoute, productSlug, routeHref,
+  orderLinkHref, parseRoute, productRoute, productSlug, purchaseOrderRoute, readOrderLink, routeHref,
 } from '../../customer/src/routes/route.js';
+
+it('creates an API link and reads credentials from older shop links', () => {
+  const link = { id: 'ORD69000001', user: 'buyer+1', code: 'a'.repeat(128) };
+  const url = new URL(orderLinkHref(link, 'https://api.example.com/sptc'));
+  expect(url.pathname).toBe('/sptc/orders/purchase-order-viewer/ORD69000001/');
+  expect(url.searchParams.get('cususer')).toBe(link.user);
+  expect(url.searchParams.get('cuspass')).toBe(link.code);
+  const viewer = new URL('/orders/ORD69000001/purchase-order-viewer/', 'https://shop.example.com');
+  viewer.hash = new URLSearchParams({ user: link.user, code: link.code }).toString();
+  expect(readOrderLink(viewer)).toEqual(link);
+  expect(readOrderLink(new URL(viewer.hash, 'https://shop.example.com/cart/'))).toBeNull();
+});
 
 it('gives every page its own path, with and without a subfolder', () => {
   const pages = [
     [homeRoute, ''], [listRoute({ type: 'a' }), 'a/c/'], [cartRoute, 'cart/'], [checkoutRoute, 'checkout/'], [accountRoute, 'customer/account/'],
     [addressRoute, 'customer/account/address/'], [ordersRoute, 'orders/history/'], [orderRoute('ORD69000001'), 'orders/ORD69000001/'],
     [historyOrderRoute('ORD69000001'), 'orders/view/ORD69000001/'],
+    [purchaseOrderRoute('ORD69000001'), 'orders/purchase-order-viewer/ORD69000001/'],
   ];
   for (const base of ['/', '/sptc/']) {
     for (const [route, path] of pages) {
@@ -42,13 +55,14 @@ it('gives every page its own path, with and without a subfolder', () => {
   expect(parseRoute('/account/')).toEqual(accountRoute);
   expect(parseRoute('/account/address/')).toEqual(addressRoute);
   expect(parseRoute('/orders/view/ORD69000001/')).toEqual(historyOrderRoute('ORD69000001'));
-  for (const unknown of ['/nothing/', '/orders/a/b/', '/orders/%3Cx%3E/', '/history/', '/history/orders/ORD69000001/', '/orders/view/', '/orders/view/a/b/', '/orders/view/%3Cx%3E/', '/orders/history/ORD69000001/', '/cart/extra']) expect(parseRoute(unknown)).toEqual(homeRoute);
+  for (const unknown of ['/nothing/', '/orders/a/b/', '/orders/purchase-order-viewer/', '/orders/purchase-order-viewer/%3Cx%3E/', '/orders/purchase-order-viewer/1/extra/', '/orders/%3Cx%3E/purchase-order-viewer/', '/orders/1/purchase-order-viewer/extra/', '/orders/%3Cx%3E/', '/history/', '/history/orders/ORD69000001/', '/orders/view/', '/orders/view/a/b/', '/orders/view/%3Cx%3E/', '/orders/history/ORD69000001/', '/cart/extra']) expect(parseRoute(unknown)).toEqual(homeRoute);
 });
 
 it('moves links saved before the new paths to the same page', () => {
   const moved = (address) => routeHref(parseRoute(address));
   expect(moved('/?view=cart')).toBe('/cart/');
   expect(moved('/?view=order&order=ORD69000001')).toBe('/orders/ORD69000001/');
+  expect(moved('/orders/ORD69000001/purchase-order-viewer/')).toBe('/orders/purchase-order-viewer/ORD69000001/');
   expect(moved('/?view=all&page=3')).toBe('/');
   expect(moved('/?type=a&product=7')).toBe('/product/?id=7');
   expect(moved('/products/?q=a&page=2&product=7')).toBe('/product/?id=7');
@@ -61,6 +75,8 @@ it('remembers the wanted page through sign-in without leaving the shop', () => {
   expect(loginHref('/cart/')).toBe('/login/?next=%2Fcart%2F');
   expect(loginHref('/login/?next=%2Fcart%2F')).toBe('/login/?next=%2Fcart%2F');
   expect(afterLoginHref(loginHref('/orders/ORD69000001/'))).toBe('/orders/ORD69000001/');
+  const viewer = '/orders/purchase-order-viewer/ORD69000001/';
+  expect(afterLoginHref(loginHref(viewer))).toBe(viewer);
   expect(afterLoginHref(loginHref('/products/?q=a'))).toBe('/search/?q=a');
   expect(afterLoginHref(loginHref('/?product=7'))).toBe('/product/?id=7');
   expect(afterLoginHref('/login/')).toBe('/');

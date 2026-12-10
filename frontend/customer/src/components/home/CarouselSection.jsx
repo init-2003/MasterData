@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { carouselIntervalMs } from '../../utils/storefront.js';
 import { prefersReducedMotion } from '../../utils/motion.js';
+import { FadeImage } from '../common/FadeImage.jsx';
 import { ImageLink } from '../common/ImageLink.jsx';
+
+// The shape of each slide seen so far. Coming back to the home page, the frame is the right height at once, so the
+// page does not shrink under a scroll position that was restored a moment earlier.
+const seenRatios = new Map();
 
 export function CarouselSection({ slides, onImageError }) {
   const { t } = useTranslation();
@@ -20,7 +25,7 @@ export function CarouselSection({ slides, onImageError }) {
   const [direction, setDirection] = useState(null);
   // The frame takes the shape of the first image that loads, so no blank bars show around it
   // and the page does not jump when the slide changes.
-  const [ratio, setRatio] = useState(null);
+  const [ratio, setRatio] = useState(() => seenRatios.get(slides[0]?.imageUrl) ?? null);
   const count = slides.length;
   const active = Math.min(index, Math.max(0, count - 1));
   const running = playing && !held.pointer && !held.focus && !away && count > 1;
@@ -78,16 +83,19 @@ export function CarouselSection({ slides, onImageError }) {
           onAnimationEnd={(event) => { if (event.currentTarget === event.target) setDirection(null); }}>
           {offsets.map((offset) => {
             const slide = slides[(active + offset + count) % count];
-            if (offset !== 0) return <img key={offset} className="carousel-cell carousel-peek" data-offset={offset}
+            if (offset !== 0) return <FadeImage key={offset} className="carousel-cell carousel-peek" data-offset={offset}
               style={{ '--carousel-offset': offset }} src={slide.imageUrl} alt="" aria-hidden="true"
               referrerPolicy="no-referrer" draggable={false} />;
             return <div key={offset} className="carousel-cell carousel-current">
               <ImageLink href={slide.linkUrl} className="carousel-link">
-                <img src={slide.imageUrl} alt={slide.title || t('carousel.slide')}
-                  referrerPolicy="no-referrer" draggable={false}
+                <FadeImage src={slide.imageUrl} alt={slide.title || t('carousel.slide')}
+                  referrerPolicy="no-referrer" draggable={false} fetchPriority={active === 0 ? 'high' : undefined}
                   onLoad={(event) => {
                     const { naturalWidth, naturalHeight } = event.currentTarget;
-                    if (!ratio && naturalWidth && naturalHeight) setRatio(Math.min(5, Math.max(1.2, naturalWidth / naturalHeight)));
+                    if (!naturalWidth || !naturalHeight) return;
+                    const shape = Math.min(5, Math.max(1.2, naturalWidth / naturalHeight));
+                    seenRatios.set(slide.imageUrl, shape);
+                    if (!ratio) setRatio(shape);
                   }}
                   onError={() => onImageError?.(slide.imageUrl)}
                   onTouchStart={(event) => { touchStart.current = event.touches[0]; }}

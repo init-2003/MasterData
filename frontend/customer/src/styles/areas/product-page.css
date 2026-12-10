@@ -39,7 +39,7 @@
   background: linear-gradient(#fff, #fff) padding-box, linear-gradient(180deg, transparent .25rem, var(--color-hairline) 4.5rem) border-box, linear-gradient(90deg, #1fcfbb, #93d633) border-box;
   box-shadow: 0 3px 14px rgb(18 17 17 / .1); }
 .product-price { padding: 1rem 1.25rem 1.25rem; color: #4b5563; overflow-wrap: anywhere; }
-.product-price strong { font-size: var(--text-3xl); font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--color-money); }
+.product-price strong { font-size: var(--text-2xl); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--color-money); }
 .product-buy { display: grid; border-top: 1px solid var(--color-hairline); }
 .product-buy-quantity { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .625rem 1.25rem; font-size: var(--text-sm); font-weight: 700; }
 .product-buy-quantity .quantity { border: 0; font-size: var(--text-base); }

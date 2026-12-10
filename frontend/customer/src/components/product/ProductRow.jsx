@@ -12,13 +12,13 @@ import { Loader } from '../common/Loader.jsx';
 import { RouteLink } from '../common/RouteLink.jsx';
 
 export function productRowQuery(type) {
-  return { type, pageSize: String(productRowSize), sort: 'images-first', excludeLowPrice: '1' };
+  return { type, pageSize: String(productRowSize), sort: 'images-first' };
 }
 
 // One product type as a scrolling row. It loads when it comes near the screen.
 // A product page gives its own title, and leaves its product out of the row. It shows the row
 // `boxed`: a framed panel, with how many products the type has in all (`count`).
-export function ProductRow({ index, type, title = type, excludeId, boxed = false, count = null, navigate, onSelect, onAddToCart }) {
+export function ProductRow({ index, type, title = type, excludeId, boxed = false, count = null, navigate, onSelect, onAddToCart, onWait }) {
   const { t } = useTranslation();
   const sectionRef = useRef(null);
   const [near, setNear] = useState(false);
@@ -43,17 +43,20 @@ export function ProductRow({ index, type, title = type, excludeId, boxed = false
     if (!near) return undefined;
     const controller = new AbortController();
     setState({ items: null, error: false });
+    // The home page waits behind its loading screen for the rows that are loading.
+    onWait?.(type, true);
     fetchPublic('catalog', { query: productRowQuery(type), signal: controller.signal })
       .then((data) => {
         if (controller.signal.aborted) return;
+        onWait?.(type, false);
         setState({
           items: (data.items ?? []).map((item) => ({ ...item, images: (item.images ?? []).map(resolveApiUrl) })),
           error: false,
         });
       })
-      .catch(() => { if (!controller.signal.aborted) setState({ items: null, error: true }); });
-    return () => controller.abort();
-  }, [near, type, attempt]);
+      .catch(() => { if (!controller.signal.aborted) { onWait?.(type, false); setState({ items: null, error: true }); } });
+    return () => { controller.abort(); onWait?.(type, false); };
+  }, [near, type, attempt, onWait]);
 
   const items = state.items?.filter((item) => item.id !== excludeId);
   if (items?.length === 0) return null;

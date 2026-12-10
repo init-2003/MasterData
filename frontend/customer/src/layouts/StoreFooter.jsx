@@ -26,7 +26,6 @@ export function StoreFooter({ company = null, navigate, guest = false }) {
         {guest
           ? <span className="store-footer-logo">{logo}</span>
           : <RouteLink to={homeRoute} navigate={navigate} after={toShop} className="store-footer-logo">{logo}</RouteLink>}
-        <p>{t('footer.about')}</p>
       </section>
       {!guest && <nav className="store-footer-column" aria-labelledby="footer-account">
         <h2 id="footer-account">{t('footer.account')}</h2>

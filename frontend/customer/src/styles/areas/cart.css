@@ -35,10 +35,10 @@ html:has(.confirm-dialog[open]:not(.is-closing)) { overflow: hidden; }
 .cart-line-buy { grid-area: buy; justify-self: end; align-self: end; display: grid; justify-items: end; gap: .5rem; }
 .cart-line-total { font-size: var(--text-xl); font-weight: 800; line-height: 1.2; }
 .cart-line-total small { margin-right: .15rem; font-size: var(--text-sm); }
-.quantity { display: grid; grid-template-columns: 2.75rem 3.25rem 2.75rem; grid-template-rows: 2.5rem; border: 1px solid #d1d5db; border-radius: 999px; overflow: hidden; }
+.quantity { display: grid; grid-template-columns: 2.75rem 3.25rem 2.75rem; grid-template-rows: 2.5rem; border: 1px solid #d1d5db; border-radius: .75rem; overflow: hidden; }
 .quantity input { width: 100%; min-width: 0; border: 0; text-align: center; appearance: textfield; }
 .quantity input::-webkit-inner-spin-button, .quantity input::-webkit-outer-spin-button { margin: 0; appearance: none; }
-.quantity button { display: grid; place-items: center; border-radius: 999px; }
+.quantity button { display: grid; place-items: center; border-radius: .75rem; }
 .quantity button:hover:not(:disabled) { opacity: var(--hover-dim); }
 .quantity button:disabled { color: #9ca3af; }
 .quantity button:focus-visible { outline-offset: -2px; }
@@ -62,7 +62,7 @@ html:has(.confirm-dialog[open]:not(.is-closing)) { overflow: hidden; }
 .cart-delivery { padding: 1.25rem; background: linear-gradient(120deg, #f4fcf0, #eef9fd); }
 .cart-delivery h3 { font-size: var(--text-xl); font-weight: 800; }
 .cart-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .25rem .75rem; padding: 1.75rem 1rem; text-align: center; }
-.cart-total strong { font-size: var(--text-2xl); font-weight: 800; }
+.cart-total strong { font-size: var(--text-lg); font-weight: 700; color: var(--color-ink); }
 /* Dark text stays easy to read from the teal end to the lime end. */
 .next-button { display: flex; width: 100%; align-items: center; justify-content: center; gap: .6rem; min-height: 4rem; border-radius: var(--control-radius); background: linear-gradient(90deg, #1fcfbb 20%, #93d633 85%); color: var(--color-dark); font-size: var(--text-xl); font-weight: 800; }
 .next-button:hover:not(:disabled) { opacity: var(--hover-dim); }
@@ -73,12 +73,11 @@ html:has(.confirm-dialog[open]:not(.is-closing)) { overflow: hidden; }
 /* The amounts in full, under the way on. */
 .cart-summary-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; padding: 1.25rem 1.25rem .5rem; }
 .cart-summary-head h3 { font-size: var(--text-xl); font-weight: 700; }
-.cart-summary-head > span { flex: none; color: #4b5563; }
 .cart-summary dl { margin: 0; padding: 0 1.25rem 1rem; }
 .cart-summary dl > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; padding-block: .75rem; font-weight: 700; }
 .cart-summary dd { margin: 0; }
 .cart-summary-total { border-top: 1px solid var(--color-hairline); }
-.cart-summary-total dd { font-size: var(--text-2xl); font-weight: 800; color: var(--color-money); }
+.cart-summary-total dd { font-size: var(--text-2xl); font-weight: 700; color: var(--color-money); }
 
 /* Empty cart: one outlined card. */
 .empty-cart { border: 1px solid var(--color-hairline); border-radius: var(--ui-radius); overflow: hidden; }
@@ -108,10 +107,9 @@ html:has(.confirm-dialog[open]:not(.is-closing)) { overflow: hidden; }
   .cart-line-buy { justify-self: stretch; display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; }
   .quantity { grid-template-rows: 2.75rem; }
 }
-/* The dialog after a product goes into the cart, in three parts: the product just added, the lines of the
-   cart, and what it comes to. A photo is laid over its frame, so every frame is positioned. */
+/* The dialog after a product goes into the cart, in two parts: the lines of the cart, and what it comes to. A photo is laid over its frame, so every frame is positioned. */
 /* It lies in the middle near the top of the window, a little way down from the edge. */
-.added-dialog { width: min(66rem, calc(100% - 2rem)); max-width: none; margin: 2rem auto auto; padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: visible; }
+.added-dialog { width: min(52rem, calc(100% - 2rem)); max-width: none; margin: 2rem auto auto; padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: visible; }
 .added-panel { max-height: calc(100dvh - 4rem); overflow: auto; background: #fff; }
 .added-dialog::backdrop { background: rgb(0 0 0 / .7); }
 html:has(.added-dialog[open]:not(.is-closing)) { overflow: hidden; }
@@ -119,19 +117,12 @@ html:has(.added-dialog[open]:not(.is-closing)) { overflow: hidden; }
 .added-close:hover { opacity: var(--hover-dim); }
 /* Where there is room the button stands outside the card, beside its top right corner; on a narrow screen it stays inside. */
 @media (min-width: 861px) {
-  .added-dialog { width: min(66rem, calc(100% - 7rem)); }
-  .added-close { right: auto; left: calc(100% + .5rem); }
+  .added-dialog { width: min(52rem, calc(100% - 7rem)); }
+  .added-close { right: auto; left: 100%; }
 }
 .added-close svg { width: 1.5rem; height: 1.5rem; }
-.added-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, .95fr); gap: 2rem; padding: 2rem 2rem 1.75rem; }
+.added-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 2rem; padding: 2rem 2rem 1.75rem; }
 .added-grid h2 { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; font-size: var(--text-xl); font-weight: 500; color: var(--color-ink); }
-.added-latest-body { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: start; gap: 1rem; }
-.added-latest-image { position: relative; display: block; width: 6rem; height: 6rem; overflow: hidden; }
-.added-latest-image .product-photo { padding: 0; }
-.added-latest-image .image-placeholder { background: #fff; }
-.added-latest-image .image-placeholder img { width: 55%; }
-.added-latest-name { font-size: var(--text-sm); line-height: 1.5; overflow-wrap: anywhere; }
-.added-latest-price { margin-top: .5rem; font-weight: 700; color: var(--color-ink); }
 .added-open { display: grid; place-items: center; width: 2rem; height: 2rem; color: #333; }
 .added-open:hover { opacity: var(--hover-dim); }
 .added-open svg { width: 1.4rem; height: 1.4rem; }

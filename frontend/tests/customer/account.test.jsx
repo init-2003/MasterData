@@ -12,6 +12,7 @@ import { AddedToCartDialog } from '../../customer/src/components/cart/AddedToCar
 import { EmptyOrders } from '../../customer/src/components/order/EmptyOrders.jsx';
 import { OrderView } from '../../customer/src/components/order/OrderView.jsx';
 import { OrderPage } from '../../customer/src/pages/OrderPage.jsx';
+import { PurchaseOrderPage, PurchaseOrderViewer } from '../../customer/src/pages/PurchaseOrderPage.jsx';
 import { OrderList } from '../../customer/src/components/order/OrderList.jsx';
 import { CheckoutPage, SavedAddress, checkoutProblems, confirmedDetails, orderError, sameDelivery } from '../../customer/src/pages/CheckoutPage.jsx';
 import { AccountLayout } from '../../customer/src/layouts/AccountLayout.jsx';
@@ -285,8 +286,8 @@ it('keeps the account pages in the page address', () => {
   for (const route of [cartRoute, ordersRoute, orderRoute('ORD69000001'), accountRoute, addressRoute]) expect(parseRoute(routeHref(route))).toEqual(route);
   expect(routeHref(orderRoute('ORD69000001'))).toBe('/orders/ORD69000001/');
   expect(parseRoute('?view=order').view).toBe('home');
-  expect(pageTitle(cartRoute, '')).toBe('ตะกร้าสินค้า | SPTC.');
-  expect(pageTitle(orderRoute('ORD1'), '')).toBe('คำสั่งซื้อ ORD1 | SPTC.');
+  expect(pageTitle(cartRoute, '')).toBe('ตะกร้าสินค้า | SPTC');
+  expect(pageTitle(orderRoute('ORD1'), '')).toBe('คำสั่งซื้อ ORD1 | SPTC');
 });
 
 it('shows a signed-in customer their cart', () => {
@@ -375,7 +376,7 @@ it('lists orders and shows one order', () => {
   const order = { id: 'ORD69000001', date: '2026-11-28T10:30:00', status: '1', statusName: 'กำลังดำเนินการ', total: '346.75', itemCount: 2, firstItem: 'ค้อน', shipTo: 'ผู้รับ' };
   const list = renderToStaticMarkup(<OrderList orders={[order]} navigate={() => {}} />);
   // One row: the number, the day, who it goes to, the total, the status and the way to the order.
-  for (const value of ['รายการสั่งซื้อ #', 'ORD69000001', '28/11/69', 'ผู้รับ', '฿346.75', 'กำลังดำเนินการ', 'ดูรายการสั่งซื้อ']) expect(list).toContain(value);
+  for (const value of ['รายการสั่งซื้อ #', 'ORD69000001', '28/11/2026', 'ผู้รับ', '฿346.75', 'กำลังดำเนินการ', 'ดูรายการสั่งซื้อ']) expect(list).toContain(value);
   // The way in goes to the order opened from the list, not to the page after placing it.
   expect(list).toContain('href="/orders/view/ORD69000001/"');
 
@@ -385,7 +386,7 @@ it('lists orders and shows one order', () => {
     items: [{ id: '1', name: 'ค้อน', qty: 2, unit: 'ด้าม', price: '120.50', total: '241.00' }],
     delivery: { name: 'ผู้รับ', tel: '000', address: 'ที่อยู่', zip: '10000', email: '' },
   }} />);
-  for (const value of ['ค้อน', '฿241.00', 'จัดส่งถึง', 'ผู้รับ', 'ที่อยู่ 10000', 'สรุปคำสั่งซื้อ', 'ร้านจะติดต่อเพื่อยืนยันคำสั่งซื้อและการจัดส่ง']) expect(detail).toContain(value);
+  for (const value of ['ค้อน', '฿241.00', 'จัดส่งถึง', 'ผู้รับ', 'ที่อยู่ 10000', 'สรุปคำสั่งซื้อ']) expect(detail).toContain(value);
   for (const value of ['ชำระ', 'โอน', 'เก็บเงินปลายทาง']) expect(detail).not.toContain(value);
 });
 
@@ -446,13 +447,17 @@ it('opens an order as a table of its lines with where it goes', () => {
     items: [{ id: 'SP-1', name: 'ค้อน', qty: 2, unit: 'ด้าม', price: '120.50', total: '241.00', image: null }],
     delivery: { name: 'ผู้รับ', tel: '0000000009', address: 'ที่อยู่จัดส่ง', zip: '10000', email: '' },
   };
-  const page = renderToStaticMarkup(<OrderView order={order} onPrint={() => {}} />);
-  for (const value of ['รายการสั่งซื้อ # ORD69000001', 'กำลังดำเนินการ', 'วันที่สั่งซื้อ', 'รหัสสินค้า', 'SP-1', 'ค้อน', '2 ด้าม', '฿120.50', 'ราคารวมทั้งหมด', '฿241.00',
-    'ที่อยู่จัดส่งสินค้า', 'ที่อยู่จัดส่ง 10000', 'โทร 0000000009', 'หมายเหตุ', 'พิมพ์รายการสั่งซื้อ']) expect(page).toContain(value);
+  const page = renderToStaticMarkup(<OrderView order={order} />);
+  for (const value of ['รายการสั่งซื้อ # ORD69000001', 'กำลังดำเนินการ', 'วันที่สั่งซื้อ', 'รายการสินค้า', 'ค้อน', 'x2 ด้าม', 'ราคารวมทั้งหมด', '฿241.00',
+    'สรุปคำสั่งซื้อ', 'จัดส่งถึง', 'ผู้รับ', 'ที่อยู่จัดส่ง 10000', '0000000009', 'หมายเหตุ', 'ดูใบสั่งซื้อ', 'href="/orders/purchase-order-viewer/ORD69000001/"']) expect(page).toContain(value);
   // What the order does not record is not shown.
   for (const value of ['สั่งซื้อใหม่', 'จัดส่งสินค้าและการจัดการ', 'เรียกเก็บเงิน', 'ชำระ']) expect(page).not.toContain(value);
-  // Two steps: in progress, then done.
-  expect(page.match(/class="order-progress-step"/g)).toHaveLength(2);
+  // Three steps: placed, in progress, then done.
+  expect(page.match(/class="order-progress-step"/g)).toHaveLength(3);
+
+  // A cancelled order has no purchase order to open.
+  expect(renderToStaticMarkup(<OrderView order={{ ...order, status: '4', statusName: 'ยกเลิก' }} />)).not.toContain('ดูใบสั่งซื้อ');
+  expect(page).toContain('ดูใบสั่งซื้อ');
 
   // Production status '2' ("ส่งเตรียมใบเสร็จ") displays its translated label on the active step.
   const preparing = renderToStaticMarkup(<OrderView order={{ ...order, status: '2', statusName: 'ส่งเตรียมใบเสร็จ' }} />);
@@ -465,21 +470,59 @@ it('opens an order as a table of its lines with where it goes', () => {
 
 it('writes the order as a formal document with the seller, the parties, the lines and the total in words', () => {
   const order = {
-    id: 'ORD69000001', date: '2026-11-28T10:30:00', status: '1', statusName: 'กำลังดำเนินการ', total: '1833.00', remark: 'ฝากไว้หน้าร้าน',
+    id: 'ORD69000001', date: '2026-11-28T10:30:00', status: '1', statusName: 'กำลังดำเนินการ', total: '1833.00', remark: 'ฝากไว้หน้าร้าน\nโทรก่อนส่ง',
     items: [{ id: 'SP-1', name: 'ค้อน', qty: 2, unit: 'ด้าม', price: '916.50', total: '1833.00', image: null }],
     delivery: { name: 'ผู้รับ', tel: '0000000009', address: 'ที่อยู่จัดส่ง', zip: '10000', email: '' },
-    company: { name: 'บริษัท ตัวอย่าง จำกัด', address: '1 ถนนตัวอย่าง', taxId: '0000000000000', phone: '02-000-0000' },
+    company: { name: 'บริษัท ตัวอย่าง จำกัด', address: '1 ถนนตัวอย่าง ตำบลตัวอย่าง อำเภอตัวอย่าง', taxId: '0000000000000', phone: '02-000-0000' },
   };
   const buyer = { customerId: 'C-0001', businessName: 'ร้านตัวอย่าง', tax: '1111111111111', branch: '00000' };
   const page = renderToStaticMarkup(<OrderDocument order={order} buyer={buyer} />);
-  for (const value of ['ใบสั่งซื้อ', 'PURCHASE ORDER', 'ORD69000001', 'บริษัท ตัวอย่าง จำกัด', 'เลขประจำตัวผู้เสียภาษี 0000000000000', 'ผู้สั่งซื้อ', 'ร้านตัวอย่าง',
-    'รหัสลูกค้า C-0001', 'เลขประจำตัวผู้เสียภาษี 1111111111111 สาขา 00000', 'สถานที่จัดส่ง', 'ที่อยู่จัดส่ง 10000', 'ลำดับ', 'SP-1', '฿916.50',
-    'ยอดรวมทั้งสิ้น', '฿1,833.00', '(หนึ่งพันแปดร้อยสามสิบสามบาทถ้วน)', 'หมายเหตุ', 'ผู้รับสินค้า', 'ไม่ใช่ใบเสร็จรับเงินหรือใบกำกับภาษี']) expect(page).toContain(value);
+  expect(page).toContain('<dt>วันที่สั่งซื้อ:</dt> <dd>28 พ.ย. 2026 10:30</dd>');
+  expect(page).toContain('<td>916.50</td><td>1,833.00</td>');
+  expect(page).toContain('<strong>ยอดรวมทั้งสิ้น</strong></div></th><td class="doc-total-amount">1,833.00</td>');
+  expect(page).toContain('<td class="doc-remark" colSpan="6"><strong>หมายเหตุ :</strong> ฝากไว้หน้าร้าน\nโทรก่อนส่ง</td>');
+  for (const value of ['ใบสั่งซื้อ', 'ข้อมูลลูกค้า', 'ข้อมูลคำสั่งซื้อ', 'เลขที่คำสั่งซื้อ:',
+    'ORD69000001', 'วันที่สั่งซื้อ:', 'บริษัท ตัวอย่าง จำกัด', 'เลขประจำตัวผู้เสียภาษี 0000000000000', 'ร้านตัวอย่าง',
+    'เลขประจำตัวผู้เสียภาษี 1111111111111 สาขา 00000', 'ที่อยู่จัดส่ง:', 'ที่อยู่จัดส่ง 10000', 'ลำดับ', 'ค้อน',
+    '(หนึ่งพันแปดร้อยสามสิบสามบาทถ้วน)', 'หมายเหตุ', 'ผู้รับสินค้า', 'ไม่ใช่ใบเสร็จรับเงินหรือใบกำกับภาษี']) expect(page).toContain(value);
+  expect(page).not.toContain(buyer.customerId);
+  expect(page).not.toContain(order.statusName);
+  expect(page).toContain('<dt>อีเมล:</dt> <dd></dd>');
+  expect(page).toContain('ที่อยู่: 1 ถนนตัวอย่าง\nตำบลตัวอย่าง อำเภอตัวอย่าง');
+  expect(page).not.toMatch(/รหัสสินค้า|SP-1/);
+  expect(page).not.toMatch(/Purchase Order|Customer Details|Order Details|Shipping Address/);
   // With no seller details set, the document has the logo only, and nothing is made up.
   const bare = renderToStaticMarkup(<OrderDocument order={{ ...order, company: null, remark: '' }} />);
   expect(bare).not.toContain('doc-seller"><img src="/assets/sidebar-logo');
-  for (const value of ['เลขประจำตัวผู้เสียภาษี', 'หมายเหตุ', 'รหัสลูกค้า']) expect(bare).not.toContain(value);
+  for (const value of ['เลขประจำตัวผู้เสียภาษี', 'รหัสลูกค้า']) expect(bare).not.toContain(value);
+  expect(bare).toContain('<td class="doc-remark" colSpan="6"><strong>หมายเหตุ :</strong></td>');
   expect(bare).toContain('ใบสั่งซื้อ');
+});
+
+it('shows a loading status and an icon-only back link while the purchase order loads', () => {
+  const page = renderToStaticMarkup(<PurchaseOrderPage id="ORD69000001" navigate={() => {}} />);
+  expect(page).toContain('class="purchase-order-loading" role="status"');
+  expect(page).toContain('กำลังโหลดใบสั่งซื้อ…');
+  expect(page).toContain('aria-label="กลับไปคำสั่งซื้อ"');
+  expect(page).not.toContain('>กลับไปคำสั่งซื้อ<');
+  expect(page).not.toContain('class="order-document"');
+  expect(page).not.toContain('พิมพ์ / บันทึก');
+});
+
+it('shows the order document without the toolbar when served by the API', () => {
+  const order = { id: 'ORD69000001', total: '0.00', items: [] };
+  const render = (documentOnly) => renderToStaticMarkup(
+    <PurchaseOrderViewer id={order.id} document={{ order }} documentOnly={documentOnly} />,
+  );
+  const customerPage = render(false);
+  const apiPage = render(true);
+  expect(customerPage).toContain('purchase-order-toolbar');
+  expect(customerPage).toContain('พิมพ์ / บันทึก</button>');
+  expect(customerPage).not.toContain('class="purchase-order-loading"');
+  expect(apiPage).toContain('class="order-document"');
+  expect(apiPage).toContain('<td class="doc-remark" colSpan="6"><strong>หมายเหตุ :</strong></td>');
+  expect(apiPage).not.toContain('purchase-order-toolbar');
+  expect(apiPage).not.toContain('พิมพ์ / บันทึก');
 });
 
 it('shows the account as three cards, with the latest orders last', () => {
@@ -499,7 +542,7 @@ it('says there are no orders with a drawing, and a way to the shop when asked', 
   for (const value of ['<svg', 'aria-hidden="true"', 'ยังไม่มีการสั่งซื้อ', 'เลือกซื้อสินค้า']) expect(empty).toContain(value);
 });
 
-it('shows the product just added, the cart with its lines, and the way on', () => {
+it('shows the cart with its lines and the way on, without a separate block for the product just added', () => {
   const item = { id: 'a', name: 'สบู่', price: '35.00', images: [] };
   const cart = { status: 'ready', error: '', saving: false, items: [
     { id: 'a', name: 'สบู่', price: '35.00', qty: 2, orderable: true, image: '' },
@@ -507,7 +550,8 @@ it('shows the product just added, the cart with its lines, and the way on', () =
   ] };
   const store = { setQuantity() {}, remove() {} };
   const page = renderToStaticMarkup(<AddedToCartDialog added={{ item, quantity: 2 }} cart={cart} store={store} onClosed={() => {}} />);
-  for (const value of ['เพิ่ม สบู่ ลงตะกร้าแล้ว', 'สินค้าล่าสุด', 'สบู่', '฿35.00', '2 สินค้าในตะกร้า', 'แชมพู', '฿70.00', 'สินค้ารวม', 'จำนวนสินค้า', '฿190.00',
+  expect(page).not.toContain('สินค้าล่าสุด');
+  for (const value of ['เพิ่ม สบู่ ลงตะกร้าแล้ว', 'สบู่', '2 สินค้าในตะกร้า', 'แชมพู', '฿70.00', 'สินค้ารวม', 'จำนวนสินค้า', '฿190.00',
     'เลือกดูสินค้าต่อ', 'ไปที่ตะกร้า', 'aria-label="ปิด"', 'aria-label="นำ แชมพู ออก"', 'aria-label="ไปที่ตะกร้า"', 'aria-label="เพิ่มจำนวน แชมพู"']) expect(page).toContain(value);
 });
 

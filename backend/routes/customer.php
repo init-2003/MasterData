@@ -24,4 +24,7 @@ return [
     'place-order'     => ['POST', ShopController::class, 'placeOrder'],
     'orders'          => ['GET', ShopController::class, 'orders'],
     'order'           => ['GET', ShopController::class, 'order'],
+    'share-order'     => ['POST', ShopController::class, 'shareOrder'],
+    'revoke-order-link' => ['POST', ShopController::class, 'revokeOrderLink'],
+    'open-order-link' => ['POST', ShopController::class, 'openOrderLink'],
 ];

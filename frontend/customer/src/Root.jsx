@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { resolveApiUrl } from '../../shared/utils/api-base.js';
 import { App } from './App.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
+import { SharedPurchaseOrderPage } from './pages/PurchaseOrderPage.jsx';
 import { Loader } from './components/common/Loader.jsx';
 import { forgetWelcomeBanners } from './components/home/WelcomePopup.jsx';
 import { fetchPublic, fetchSession, postCustomer, setSignedOutHandler, signIn, signOut } from './services/api.js';
 import { createCartStore } from './store/cart-store.js';
-import { afterLoginHref, appBase, loginHref } from './routes/route.js';
+import { afterLoginHref, appBase, loginHref, readOrderLink } from './routes/route.js';
 
 const currentAddress = () => `${window.location.pathname}${window.location.search}`;
 const showAddress = (address) => window.history.replaceState(null, '', address);
@@ -45,8 +46,19 @@ function CustomerShop({ customer, onSignOut }) {
   return <App account={account} cart={cart} />;
 }
 
-// Decides what a visitor gets: the shop opens only after sign-in.
 export function Root() {
+  const [link, setLink] = useState(() => typeof window === 'undefined' ? null : readOrderLink(window.location));
+  useEffect(() => {
+    const update = () => setLink(readOrderLink(window.location));
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
+  if (link) return <SharedPurchaseOrderPage key={JSON.stringify(link)} link={link} />;
+  return <ShopRoot />;
+}
+
+// Decides what a visitor gets: the shop opens only after sign-in.
+function ShopRoot() {
   const { t } = useTranslation();
   const [session, setSession] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);

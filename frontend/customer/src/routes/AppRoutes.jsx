@@ -29,7 +29,7 @@ export function AppRoutes({ route, navigate, account, cart, accountView, placedO
   }
   // The page after placing an order stands on its own, without the account menu.
   if (accountView === 'order') {
-    return <OrderPage key={route.order} id={route.order} placed={placedOrder === route.order} navigate={navigate} />;
+    return <OrderPage key={route.order} id={route.order} placed={placedOrder === route.order} navigate={navigate} announce={announce} />;
   }
   const menuKey = accountMenuKeys[accountView];
   if (menuKey) {

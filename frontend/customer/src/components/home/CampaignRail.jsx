@@ -1,4 +1,5 @@
 import React from 'react';
+import { FadeImage } from '../common/FadeImage.jsx';
 import { ImageLink } from '../common/ImageLink.jsx';
 import { Rail } from '../common/Rail.jsx';
 
@@ -8,7 +9,7 @@ export function CampaignRail({ id, title, items, onImageError }) {
   const cards = (copy) => items.map((item) => (
     <li key={copy ? `${copy}-${item.id}` : item.id} className="campaign-tile" data-rail-copy={copy} aria-hidden={copy ? true : undefined}>
       <ImageLink href={item.linkUrl} className="campaign-link" tabIndex={copy ? -1 : undefined}>
-        <img src={item.imageUrl} alt={copy ? '' : item.title || title} loading="lazy" referrerPolicy="no-referrer"
+        <FadeImage src={item.imageUrl} alt={copy ? '' : item.title || title} loading="lazy" referrerPolicy="no-referrer"
           onError={() => onImageError(item.imageUrl)} />
       </ImageLink>
     </li>

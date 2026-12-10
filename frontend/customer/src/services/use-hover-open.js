@@ -1,5 +1,12 @@
 import { useEffect, useRef } from 'react';
 
+// When the pointer last moved. The browser also reports a pointer "entering" an element when the page changes under a
+// pointer that is standing still (a dialog closing, a page scrolled back). That is not the customer pointing at the
+// menu, so it must not open it.
+let lastMove = 0;
+if (typeof window !== 'undefined') window.addEventListener('pointermove', (event) => { lastMove = event.timeStamp; }, { capture: true, passive: true });
+const MOVE_WINDOW_MS = 150;
+
 // The menu that is open now. Only one is open at a time: one opening closes the one before it, even a pressed one.
 let openNow = null;
 
@@ -26,7 +33,7 @@ export function useHoverOpen(open, setOpen, onOpen) {
   const pointAt = (event) => {
     if (event.pointerType !== 'mouse') return;
     clearTimeout(timer.current);
-    if (open) return;
+    if (open || event.timeStamp - lastMove > MOVE_WINDOW_MS) return;
     onOpen?.();
     hoverOpened.current = true;
     setOpen(true);

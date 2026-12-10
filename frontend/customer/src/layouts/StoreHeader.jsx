@@ -20,7 +20,7 @@ export function StoreHeader({
   route, navigate, account, cart, cartCount, demo, hasPromotions, types, typeCounts, search, onSearchChange, onSearch, onClearSearch,
 }) {
   const { t } = useTranslation();
-  const hidden = useHideOnScroll();
+  const { hidden, instant } = useHideOnScroll();
   // While the search is in use, results show under the box once there is enough to search for.
   // The page around them is dimmed; on a phone it is dimmed as soon as the box is used.
   const [searching, setSearching] = useState(false);
@@ -48,7 +48,7 @@ export function StoreHeader({
   }, [searching]);
   const term = search.trim();
   const suggesting = searching && term.length >= minSearchLength;
-  const className = ['store-topbar', hidden && !searching && 'is-hidden', searching && 'is-searching', suggesting && 'has-results']
+  const className = ['store-topbar', hidden && !searching && 'is-hidden', instant && 'is-instant', searching && 'is-searching', suggesting && 'has-results']
     .filter(Boolean).join(' ');
 
   return <header className={className}>

@@ -3,7 +3,7 @@ import { resolveApiUrl } from '../../../shared/utils/api-base.js';
 import { storefrontJitterMs, storefrontRefreshMs } from '../utils/storefront.js';
 import { fetchPublic } from './api.js';
 
-export const emptyStorefront = { carousel: [], promoBanner: [], promoSale: [], promoLevel: [], company: null, demo: false };
+export const emptyStorefront = { carousel: [], promoBanner: [], promoSale: [], promoLevel: [], company: null, demo: false, loaded: false };
 
 export function normalizeStorefront(data, mapUrl = resolveApiUrl) {
   const mapImg = (rows = []) => rows.map((row) => ({ ...row, imageUrl: mapUrl(row.imageUrl) }));
@@ -145,10 +145,17 @@ export function useStorefront(active, scope = 'public') {
       scope,
       fetchData: (signal) => fetchPublic('storefront', { signal }),
       // Identical content keeps the same reference so slides do not restart when nothing changed.
-      onData: (next) => setStorefront((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next)),
+      // `loaded` says the first answer has come, so the home page can wait for it behind one loading screen.
+      onData: (data) => setStorefront((current) => {
+        const next = { ...data, loaded: true };
+        return JSON.stringify(current) === JSON.stringify(next) ? current : next;
+      }),
     });
     pollerRef.current = poller;
+    // Without an answer in a few seconds (offline, a failing server) the page goes on without the promotions.
+    const giveUp = setTimeout(() => setStorefront((current) => (current.loaded ? current : { ...current, loaded: true })), 6000);
     return () => {
+      clearTimeout(giveUp);
       poller.dispose();
       if (pollerRef.current === poller) pollerRef.current = null;
     };

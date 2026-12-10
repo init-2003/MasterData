@@ -6,6 +6,7 @@ namespace App\Core;
 
 use App\Controllers\Admin\ProductController;
 use App\Controllers\Admin\WebsiteImageController;
+use App\Controllers\Customer\ShopController;
 use App\Middleware\Cors;
 use App\Middleware\Csrf;
 use App\Middleware\HostGuard;
@@ -13,6 +14,7 @@ use App\Services\CustomerSession;
 use App\Services\ProductImage;
 use App\Services\Session;
 use App\Services\WebsiteImageUrl;
+use App\Shop\OrderViewerPage;
 
 final readonly class Api
 {
@@ -53,6 +55,18 @@ final readonly class Api
             self::respond(['service' => 'API', 'status' => 'ok']);
         }
 
+        if (preg_match('~\A/orders/(?:purchase-order-viewer/([A-Za-z0-9-]{1,20})|([A-Za-z0-9-]{1,20})/purchase-order-viewer)/?\z~', $routePath, $match, PREG_UNMATCHED_AS_NULL) === 1) {
+            if ($method !== 'GET') {
+                header('Allow: GET');
+                self::fail(405, 'method_not_allowed');
+            }
+            // One of the two forms of the address matched, so one of the two groups holds the number.
+            $this->showOrderLink((string) ($match[1] ?? $match[2]));
+        }
+        if ($method === 'GET' && preg_match('~\A/assets/([A-Za-z0-9_-]+\.(js|css|jpg|png|svg|woff2))\z~', $routePath, $match) === 1) {
+            (new OrderViewerPage($this->config))->asset($match[1], $match[2]);
+        }
+
         // 2. Customer API (/customer/<action>)
         if (str_starts_with($routePath, '/customer/')) {
             Cors::handle($this->config, 'customer', $method);
@@ -84,8 +98,22 @@ final readonly class Api
         self::fail(404, 'not_found');
     }
 
+    private function showOrderLink(string $id): never
+    {
+        header('Referrer-Policy: no-referrer');
+        header('X-Robots-Tag: noindex, nofollow');
+        $user = $_GET['cususer'] ?? null;
+        $credential = $_GET['cuspass'] ?? null;
+        if (!is_string($user) || $user === '' || strlen($user) > 256
+            || !is_string($credential) || $credential === '' || strlen($credential) > 256) {
+            self::fail(404, 'order_link_unavailable');
+        }
+        $document = (new ShopController($this->config))->orderViewerDocument($id, $user, $credential);
+        (new OrderViewerPage($this->config))->show($document);
+    }
+
     /**
-     * The shop is private: only the sign-in actions work without a signed-in customer.
+     * The shop is private. The shared-order action checks its own single-document credential.
      */
     private function guardCustomer(string $action, string $method, string $cookiePath): void
     {
@@ -94,7 +122,7 @@ final readonly class Api
         if ($method === 'POST') {
             Csrf::verifyToken($token);
         }
-        if (!in_array($action, ['session', 'login', 'logout'], true) && $session->customer() === null) {
+        if (!in_array($action, ['session', 'login', 'logout', 'open-order-link'], true) && $session->customer() === null) {
             self::fail(401, 'login_required');
         }
         if ($method === 'GET') {

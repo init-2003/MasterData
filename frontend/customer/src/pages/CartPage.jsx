@@ -135,7 +135,6 @@ export function CartPage({ cart, store, navigate, checkoutRoute, announce }) {
         <div className="cart-card cart-summary">
           <header className="cart-summary-head">
             <h3>{t('cartPage.summary')}</h3>
-            <span>{piecesText}</span>
           </header>
           <dl>
             <div><dt>{t('cartPage.subtotal')}</dt><dd>{total}</dd></div>

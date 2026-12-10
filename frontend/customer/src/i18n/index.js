@@ -17,21 +17,9 @@ function remembered() {
   }
 }
 
-// What was chosen before, else the language of the browser when it is one of ours, else Thai.
-function firstLanguage() {
-  const chosen = remembered();
-  if (chosen) return chosen;
-  const asked = typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : [];
-  for (const tag of asked) {
-    const base = String(tag ?? '').slice(0, 2).toLowerCase();
-    if (languages.includes(base)) return base;
-  }
-  return 'th';
-}
-
 i18next.use(initReactI18next).init({
   resources: { th: { translation: th }, en: { translation: en } },
-  lng: firstLanguage(),
+  lng: remembered() || 'th',
   fallbackLng: 'th',
   supportedLngs: languages,
   interpolation: { escapeValue: false },

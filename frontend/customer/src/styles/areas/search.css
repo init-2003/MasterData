@@ -14,7 +14,7 @@
 .search-product-image .product-photo { padding: .25rem; }
 .search-product-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: var(--text-sm); line-height: 1.5; overflow-wrap: anywhere; }
 /* The same ink as the price on a product card. */
-.search-product-price { font-weight: 700; font-variant-numeric: tabular-nums; color: #3d4854; }
+.search-product-price { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-ink); }
 .search-types { padding-top: .75rem; border-top: 1px solid var(--color-hairline); }
 .search-types h2 { font-size: var(--text-base); font-weight: 800; }
 .search-types ul { margin: .25rem 0 0; padding: 0; list-style: none; }

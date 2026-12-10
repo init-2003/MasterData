@@ -22,7 +22,7 @@ final readonly class CustomerAccountRepository
     public function verify(string $username, #[\SensitiveParameter] string $password): ?array
     {
         $table = $this->demo ? 'Customer' : 'dbo.Customer';
-        $query = $this->database->prepare("SELECT Customer_Id AS id, Customer_Name AS name, Cus_User AS cus_user, Cus_SPass AS secret
+        $query = $this->database->prepare("SELECT Customer_Id AS id, Customer_Name AS name, Customer_Contact AS contact, Cus_User AS cus_user, Cus_SPass AS secret
             FROM {$table} WHERE Cus_User = ? OR Customer_Id = ?");
         $query->execute([$username, $username]);
         /** @var list<array<string, string|null>> $rows */
@@ -38,7 +38,20 @@ final readonly class CustomerAccountRepository
             return null;
         }
 
-        return ['id' => trim((string) $row['id']), 'name' => trim((string) $row['name'])];
+        // The name shown to the customer: the business name, or the contact person where the business has none.
+        $name = trim((string) $row['name']);
+
+        return ['id' => trim((string) $row['id']), 'name' => $name !== '' ? $name : trim((string) $row['contact'])];
+    }
+
+    public function username(string $customerId): string
+    {
+        $table = $this->demo ? 'Customer' : 'dbo.Customer';
+        $query = $this->database->prepare("SELECT Cus_User FROM {$table} WHERE Customer_Id = ?");
+        $query->execute([$customerId]);
+        $username = trim((string) $query->fetchColumn());
+
+        return $username === '' ? $customerId : $username;
     }
 
     /**

@@ -439,6 +439,83 @@ const detail = (await customer.request('order', { query: `id=${encodeURIComponen
 assert.equal(detail.items.length, 1);
 assert.equal(detail.items[0].price, '220.50');
 
+// A viewing link can be issued or revoked by the owner and grants the recipient only that document.
+const visitor = createScopeClient('customer', SHOP_ORIGIN);
+const visitorSession = (await visitor.request('session')).json();
+const postOrderLink = (client, action, csrf, body) => client.request(action, {
+  method: 'POST', headers: jsonHeaders(csrf), body: JSON.stringify(body),
+});
+const issueLink = () => postOrderLink(customer, 'share-order', customerSession.csrf, { id: placed.id });
+const openLink = (body) => postOrderLink(visitor, 'open-order-link', visitorSession.csrf, body);
+assert.equal((await postOrderLink(visitor, 'share-order', visitorSession.csrf, { id: placed.id })).status, 401);
+assert.equal((await postOrderLink(customer, 'share-order', customerSession.csrf, { id: 'MISSING' })).status, 404);
+const issued = await issueLink();
+assert.equal(issued.status, 200);
+const link = issued.json();
+assert.match(link.code, /^[0-9a-f]{128}$/);
+assert.ok(link.expiresAt > Math.floor(Date.now() / 1000));
+const viewerPath = `/orders/purchase-order-viewer/${placed.id}/`;
+const legacyViewerPath = `/orders/${placed.id}/purchase-order-viewer/`;
+const viewerQuery = new URLSearchParams({ cususer: link.user, cuspass: link.code });
+for (const path of [viewerPath, legacyViewerPath]) {
+  assert.equal((await rawRequest({ host: SHOP_HOST, path })).status, 200);
+}
+const viewer = await rawRequest({ host: API_HOST, path: `${viewerPath}?${viewerQuery}` });
+assert.equal(viewer.status, 200);
+assert.equal(viewer.headers.location, undefined);
+assert.equal(viewer.headers['referrer-policy'], 'no-referrer');
+assert.match(viewer.headers['cache-control'], /\bno-store\b/);
+assert.match(viewer.headers['content-type'], /text\/html/);
+assert.ok(viewer.text().includes('data-purchase-order="'));
+assert.ok(viewer.text().includes(placed.id));
+assert.ok(!viewer.text().includes(link.code));
+const legacyViewer = await rawRequest({ host: API_HOST, path: `${legacyViewerPath}?${viewerQuery}` });
+assert.equal(legacyViewer.status, 200);
+assert.equal(legacyViewer.text(), viewer.text());
+const [, viewerScript] = viewer.text().match(/<script[^>]*src="([^"]+\.js)"/) ?? [];
+assert.ok(viewerScript);
+const scriptAsset = await rawRequest({ host: API_HOST, path: viewerScript });
+assert.equal(scriptAsset.status, 200);
+assert.match(scriptAsset.headers['content-type'], /javascript/);
+assert.equal((await rawRequest({ host: API_HOST, path: `${viewerPath}?cususer=&cuspass=` })).status, 404);
+const passwordQuery = new URLSearchParams({ cususer: 'C-0002', cuspass: 'integration-customer-2' });
+const passwordViewer = await rawRequest({ host: API_HOST, path: `${viewerPath}?${passwordQuery}` });
+assert.equal(passwordViewer.status, 200);
+assert.equal(passwordViewer.headers.location, undefined);
+assert.equal(passwordViewer.headers['set-cookie'], undefined);
+assert.ok(passwordViewer.text().includes(placed.id));
+assert.ok(!passwordViewer.text().includes('integration-customer-2'));
+passwordQuery.set('cuspass', 'wrong-password');
+assert.equal((await rawRequest({ host: API_HOST, path: `${viewerPath}?${passwordQuery}` })).status, 404);
+const otherPassword = new URLSearchParams({ cususer: 'C-0001', cuspass: 'integration-customer-1' });
+assert.equal((await rawRequest({ host: API_HOST, path: `${viewerPath}?${otherPassword}` })).status, 404);
+const opened = await openLink(link);
+assert.equal(opened.status, 200);
+assert.match(opened.headers['cache-control'], /\bno-store\b/);
+assert.equal(opened.json().order.id, placed.id);
+assert.equal(opened.json().order.total, detail.total);
+assert.equal('customerId' in opened.json().buyer, false);
+assert.equal((await openLink({ ...link, id: 'OTHER-ORDER' })).status, 404);
+assert.equal((await openLink({ ...link, user: 'other-user' })).status, 404);
+assert.equal((await openLink({ ...link, code: link.code.slice(0, -1) + (link.code.endsWith('a') ? 'b' : 'a') })).status, 404);
+assert.equal((await visitor.request('account')).status, 401);
+assert.equal((await visitor.request('order', { query: `id=${encodeURIComponent(placed.id)}` })).status, 401);
+const otherCustomer = createScopeClient('customer', SHOP_ORIGIN);
+const otherSession = (await otherCustomer.request('session')).json();
+const otherLogin = await postOrderLink(otherCustomer, 'login', otherSession.csrf, {
+  username: 'C-0001', password: 'integration-customer-1',
+});
+assert.equal(otherLogin.status, 200);
+assert.equal((await postOrderLink(otherCustomer, 'revoke-order-link', otherLogin.json().csrf, { id: placed.id })).status, 404);
+const replacement = (await issueLink()).json();
+assert.notEqual(replacement.code, link.code);
+assert.equal((await openLink(link)).status, 404);
+assert.equal((await openLink(replacement)).status, 200);
+assert.equal((await postOrderLink(customer, 'revoke-order-link', customerSession.csrf, { id: placed.id })).status, 200);
+assert.equal((await openLink(replacement)).status, 404);
+const revokedQuery = new URLSearchParams({ cususer: replacement.user, cuspass: replacement.code });
+assert.equal((await rawRequest({ host: API_HOST, path: `${viewerPath}?${revokedQuery}` })).status, 404);
+
 // Customer account & address save with optimistic revision check.
 const account = (await customer.request('account')).json();
 const addrBody = (revision, address) => JSON.stringify({ revision, name: 'ผู้ติดต่อใหม่', tel: '0811111111', address, zip: '10200' });

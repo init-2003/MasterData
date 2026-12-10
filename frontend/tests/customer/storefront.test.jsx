@@ -100,7 +100,7 @@ it('frames the similar products with the number its list holds', () => {
 });
 
 it('asks the product rows for pictured products first, without one-baht placeholders', () => {
-  expect(productRowQuery('สบู่')).toEqual({ type: 'สบู่', pageSize: '12', sort: 'images-first', excludeLowPrice: '1' });
+  expect(productRowQuery('สบู่')).toEqual({ type: 'สบู่', pageSize: '12', sort: 'images-first' });
   expect(productRowTypes).toEqual(['เครื่องสำอาง', 'บำรุงผม', 'ครีมซอง', 'โลชั่น', 'สบู่', 'ลิป']);
   const row = renderToStaticMarkup(<ProductRow index={0} type="สบู่" navigate={() => {}} onSelect={() => {}} />);
   expect(row).toContain('id="product-row-0"');
@@ -250,11 +250,11 @@ it('keeps what the customer is looking at in the page address', () => {
   expect(parseRoute(routeHref(full))).toEqual(full);
   expect(routeHref(listRoute({ type: 'สบู่' }))).not.toContain('view=');
 
-  expect(pageTitle(homeRoute, '')).toBe('SPTC. สินค้าและโปรโมชัน');
-  expect(pageTitle(listRoute({ type: 'สบู่' }), '')).toBe('สบู่ | SPTC.');
-  expect(pageTitle(listRoute({ type: 'สบู่', q: 'ส้ม' }), '')).toBe('ผลการค้นหา "ส้ม" | SPTC.');
-  expect(pageTitle(productRoute('7'), '')).toBe('รายละเอียดสินค้า | SPTC.');
-  expect(pageTitle(productRoute('7'), 'สบู่ส้ม')).toBe('สบู่ส้ม | SPTC.');
+  expect(pageTitle(homeRoute, '')).toBe('SPTC');
+  expect(pageTitle(listRoute({ type: 'สบู่' }), '')).toBe('สบู่ | SPTC');
+  expect(pageTitle(listRoute({ type: 'สบู่', q: 'ส้ม' }), '')).toBe('ผลการค้นหา "ส้ม" | SPTC');
+  expect(pageTitle(productRoute('7'), '')).toBe('รายละเอียดสินค้า | SPTC');
+  expect(pageTitle(productRoute('7'), 'สบู่ส้ม')).toBe('สบู่ส้ม | SPTC');
 });
 
 it('shows the product list on its own page and leaves it off the home page', () => {
@@ -404,7 +404,8 @@ it('opens a large view from the product picture, and only when there is one', ()
 
   const viewer = renderToStaticMarkup(<ImageViewer name="สบู่" images={['/a.jpg', '/b.jpg']} selected={1} />);
   for (const value of ['<h2 id="image-viewer-title">สบู่</h2>', 'aria-label="ปิดรูปสินค้า"', 'aria-label="ขยายรูป"', 'คลิกเพื่อขยาย']) expect(viewer).toContain(value);
-  expect(viewer).toContain('<img class="product-photo" src="/b.jpg"');
+  const photo = viewer.match(/<img[^>]*class="product-photo fade-img"[^>]*>/)?.[0] ?? '';
+  expect(photo).toContain('src="/b.jpg"');
 });
 
 it('marks one picture in the viewer even when two places hold the same file', () => {
@@ -455,8 +456,11 @@ it('names the first line after the promotions, with a bolt, only while there are
 it('shows the neighboring slides and marks the current slide in the pagination', () => {
   const slides = [1, 2, 3].map((n) => ({ id: String(n), title: `ภาพ ${n}`, imageUrl: `https://cdn.example.com/${n}.jpg` }));
   const markup = renderToStaticMarkup(<CarouselSection slides={slides} />);
-  expect(markup).toMatch(/class="carousel-cell carousel-peek" data-offset="-1"[^>]*src="https:\/\/cdn\.example\.com\/3\.jpg"/);
-  expect(markup).toMatch(/class="carousel-cell carousel-peek" data-offset="1"[^>]*src="https:\/\/cdn\.example\.com\/2\.jpg"/);
+  const peek = (n) => markup.match(new RegExp(String.raw`<img[^>]*src="https://cdn\.example\.com/${n}\.jpg"[^>]*>`))?.[0] ?? '';
+  expect(peek(3)).toContain('carousel-peek fade-img');
+  expect(peek(3)).toContain('data-offset="-1"');
+  expect(peek(2)).toContain('carousel-peek fade-img');
+  expect(peek(2)).toContain('data-offset="1"');
   expect(markup.match(/aria-label="สไลด์ที่ \d+/g)).toHaveLength(3);
   expect(markup.match(/aria-current="true"/g)).toHaveLength(1);
   // The dots are plain round ones; the shown slide's is marked, and none carries a bar.
