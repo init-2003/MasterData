@@ -35,9 +35,9 @@ final class Login
         $runtime = $config->runtime();
         $storage = new CacheStorage(new FilesystemAdapter('login', 0, $runtime . '/cache'));
         $locks = new LockFactory(new FlockStore($runtime));
-        $ipLimiter = self::limiter($scope . 'ip', 25, $storage, $locks);
-        $accountIpLimiter = self::limiter($scope . 'account_ip', 5, $storage, $locks);
-        $accountLimiter = self::limiter($scope . 'account', 15, $storage, $locks);
+        $ipLimiter = self::limiter($scope . 'ip', 50, $storage, $locks);
+        $accountIpLimiter = self::limiter($scope . 'account_ip', 10, $storage, $locks);
+        $accountLimiter = self::limiter($scope . 'account', 30, $storage, $locks);
         $ipResult = $ipLimiter->create(hash('sha256', $ip))->consume();
         if (!$ipResult->isAccepted()) {
             return max(1, $ipResult->getRetryAfter()->getTimestamp() - time());
