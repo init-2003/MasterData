@@ -94,6 +94,11 @@
 .order-progress-cancelled { margin: 0; padding: .875rem 1.25rem; border-radius: var(--ui-radius); background: #fff0ee; font-weight: 700; color: #9b241b; }
 .order-done-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; color: #374151; }
 .order-done-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: .75rem; }
+/* On a phone the buttons stand in one column, each as wide as the page, the main one first. */
+@media (max-width: 640px) {
+  .order-done-actions { flex-direction: column; align-items: stretch; }
+  .order-done-actions > a, .order-done-actions > button { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 3rem; }
+}
 .order-done-document { display: inline-flex; align-items: center; gap: .4rem; }
 .order-done-document svg { width: 1rem; height: 1rem; }
 @media (max-width: 900px) {
@@ -162,6 +167,9 @@
   .purchase-order-paper .order-document { width: 210mm; min-height: 297mm; zoom: min(1, calc(100cqi / 210mm)); }
   @media (max-width: 540px) {
     .purchase-order-toolbar h1 { order: -1; flex-basis: 100%; }
+    /* The title on its own line; under it the way back, and the print button taking the rest of the width. */
+    .purchase-order-toolbar .purchase-order-back { border: 1px solid var(--color-hairline); }
+    .purchase-order-toolbar .primary-button { flex: 1; justify-content: center; }
   }
 }
 
