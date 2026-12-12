@@ -4,7 +4,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { App } from '../../customer/src/App.jsx';
-import { LoginPage, loginError, loginProblems, rememberUser, rememberedUser } from '../../customer/src/pages/LoginPage.jsx';
+import { LoginPage, loginError, loginGreeting, loginProblems, rememberUser, rememberedUser } from '../../customer/src/pages/LoginPage.jsx';
 import { OrderDone } from '../../customer/src/components/order/OrderDone.jsx';
 import { inTab, orderGroup } from '../../customer/src/utils/order-format.js';
 import { OrderDocument } from '../../customer/src/components/order/OrderDocument.jsx';
@@ -217,7 +217,7 @@ it('counts every piece on the header cart, not the number of lines', () => {
 });
 
 it('asks for each missing sign-in field and remembers only the name', () => {
-  expect(loginProblems('  ', '')).toEqual({ username: 'กรุณากรอกชื่อผู้ใช้หรือรหัสลูกค้า', password: 'กรุณากรอกรหัสผ่าน' });
+  expect(loginProblems('  ', '')).toEqual({ username: 'กรุณากรอกรหัสลูกค้า', password: 'กรุณากรอกรหัสผ่าน' });
   expect(loginProblems('C-1', ' ')).toEqual({});
 
   const storage = memoryStorage();
@@ -361,6 +361,15 @@ it('shows the account menu, the customer details and the delivery address', () =
   expect(glance).toContain('จัดการข้อมูลที่อยู่');
   expect(glance).not.toContain('<button');
   expect(addressError({ code: 'profile_changed' })).toContain('ถูกแก้จากที่อื่น');
+});
+
+it('changes the sign-in greeting at each Bangkok time boundary', () => {
+  for (const [time, period] of [
+    ['00:00', 'night'], ['04:59', 'night'], ['05:00', 'morning'], ['11:59', 'morning'],
+    ['12:00', 'afternoon'], ['16:59', 'afternoon'], ['17:00', 'evening'], ['20:59', 'evening'], ['21:00', 'night'],
+  ]) {
+    expect(loginGreeting(new Date(`2026-12-12T${time}:00+07:00`))).toBe(`login.greeting.${period}`);
+  }
 });
 
 it('has a sign-in form and clear messages', () => {

@@ -123,16 +123,15 @@ final readonly class OrderRepository
     private function insertHeader(string $customerId, string $number, string $now, string $total, array $details): void
     {
         $table = $this->demo ? 'Fnt_Header_online' : 'dbo.Fnt_Header_online';
-        // The shop takes no payment: Doc_Sts alone says where an order stands, starting in progress,
-        // and the columns for a way to pay are left empty.
+        // Doc_Sts controls the shop's displayed status; the money fields mark a new online order.
         $status = '0';
         $query = $this->database->prepare("INSERT INTO {$table}
             (Branch_Id, Fn_Doc_No, Fn_Doc_Date, Doc_Sts, Doc_Sts_Name, Customer_Id, Fn_Total, Fn_Amount, Fn_Total_Cash,
              money_sts, money_sts_name, QR_REF, FILE_NAME_PIC, confirm_at, orderbyH, Pb_User, Pb_Now, Fn_Remark, fn_deposit_H)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', '', '', ?, 'CUS', ?, ?, ?, 0)");
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, 'CUS', ?, ?, ?, 0)");
         $query->execute([
             $this->branch, $number, $now, $status, OrderStatus::label($status, ''), $customerId,
-            $total, $total, $total,
+            $total, $total, $total, 'ORD', 'คำสั่งซื้อใหม่',
             $now, $customerId, $now, mb_substr($details['remark'], 0, 150),
         ]);
     }

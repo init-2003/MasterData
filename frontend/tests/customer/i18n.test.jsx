@@ -41,7 +41,7 @@ it('starts in Thai and changes every page at once', () => {
 it('follows the language in messages, titles and formats that are not components', () => {
   setLanguage('en');
   expect(loginError({ code: 'invalid_credentials' })).toBe('The username or password is not correct');
-  expect(loginProblems('', '')).toEqual({ username: 'Please enter your username or customer ID', password: 'Please enter your password' });
+  expect(loginProblems('', '')).toEqual({ username: 'Please enter your customer ID', password: 'Please enter your password' });
   expect(cartMessages.save).toBe('Could not save the cart. The latest cart has been loaded');
   expect(pageTitle(listRoute({ q: 'soap' }))).toBe('Search results for "soap" | SPTC');
   expect(statusName({ status: '3', statusName: 'ออกใบเสร็จแล้ว' })).toBe('Receipt issued');

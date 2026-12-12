@@ -238,10 +238,10 @@ it('shows each customer only their own orders', function () {
         ->and($orders->find('C-1', $theirs['id']))->toBeNull()
         ->and($orders->find('C-1', 'ORDautorun'))->toBeNull();
 
-    // Doc_Sts alone carries the state of an order: no way to pay is written.
+    // The shop's initial status and the new-order marker are stored independently.
     $row = $db->query("SELECT h.Doc_Sts, h.Doc_Sts_Name, h.money_sts, h.money_sts_name, c.Sts
         FROM Fnt_Header_online h JOIN Customer_online c ON c.Fn_Doc_No = h.Fn_Doc_No WHERE h.Fn_Doc_No = '{$mine['id']}'")->fetch(PDO::FETCH_ASSOC);
-    expect($row)->toBe(['Doc_Sts' => '0', 'Doc_Sts_Name' => 'กำลังดำเนินการ', 'money_sts' => '', 'money_sts_name' => '', 'Sts' => '']);
+    expect($row)->toBe(['Doc_Sts' => '0', 'Doc_Sts_Name' => 'กำลังดำเนินการ', 'money_sts' => 'ORD', 'money_sts_name' => 'คำสั่งซื้อใหม่', 'Sts' => '']);
 });
 
 it('names order statuses', function () {

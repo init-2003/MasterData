@@ -11,6 +11,16 @@ import { t } from '../i18n/index.js';
 
 // Only the name is remembered, never the password.
 const rememberKey = 'sptc.shop.remember-user';
+const hourInBangkok = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: 'numeric', hourCycle: 'h23' });
+const hourMs = 60 * 60 * 1000;
+
+export function loginGreeting(date = new Date()) {
+  const hour = Number(hourInBangkok.format(date));
+  if (hour >= 21 || hour < 5) return 'login.greeting.night';
+  if (hour >= 17) return 'login.greeting.evening';
+  if (hour >= 12) return 'login.greeting.afternoon';
+  return 'login.greeting.morning';
+}
 
 export function rememberedUser() {
   try {
@@ -44,6 +54,7 @@ export function loginProblems(username, password) {
 
 export function LoginPage({ demo = false, expired = false, onLogin }) {
   const { t: translate, i18n } = useTranslation();
+  const [greeting, setGreeting] = useState(loginGreeting);
   const [username, setUsername] = useState(rememberedUser);
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(() => Boolean(rememberedUser()));
@@ -54,6 +65,23 @@ export function LoginPage({ demo = false, expired = false, onLogin }) {
   const passwordRef = useRef(null);
 
   useEffect(() => { document.title = translate('login.documentTitle'); }, [translate, i18n.language]);
+
+  useEffect(() => {
+    let timer;
+    const update = () => {
+      clearTimeout(timer);
+      const now = new Date();
+      setGreeting(loginGreeting(now));
+      // Whole hours in Bangkok fall on whole UTC hours.
+      timer = setTimeout(update, hourMs - (now.getTime() % hourMs));
+    };
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
 
   const type = (setValue, field) => (event) => {
     setValue(event.currentTarget.value);
@@ -82,19 +110,15 @@ export function LoginPage({ demo = false, expired = false, onLogin }) {
   };
 
   return <div className="login-screen">
-    <header className="login-topbar">
-      <div className="store-container">
-        <img className="login-wordmark" src={logoUrl} alt="SPTC" width="246" height="78" />
-      </div>
-    </header>
     <main className="login-page" inert={state.busy}>
       <LanguageSwitch className="login-language" />
       {/* The logo in rows along the foot of the page. */}
       <LogoRows className="login-pattern" />
 
+      <img className="login-wordmark" src={logoUrl} alt="SPTC" width="246" height="78" />
       <div className="login-layout">
         <div className="login-stage">
-          <p className="login-hello" aria-hidden="true">{translate('login.hello')}</p>
+          <p className="login-hello" aria-hidden="true">{translate(greeting)}</p>
           <div className="login-card">
             <form className="login-form" onSubmit={submit} noValidate>
               <h1>{translate('login.title')}</h1>
