@@ -35,7 +35,7 @@
 @media (width > 900px) {
   .campaign-rail:has(.campaign-tile:nth-child(2 of :not([data-rail-copy]))):not(:has(.campaign-tile:nth-child(3 of :not([data-rail-copy])))) .campaign-tile { width: calc((100% - var(--campaign-gap)) / 2); }
 }
-.campaign-tile img { display: block; width: 100%; aspect-ratio: 5 / 3; object-fit: cover; transform: scale(1.025); }
+.campaign-tile img { display: block; width: 100%; aspect-ratio: 5 / 3; object-fit: cover; }
 .campaign-link { position: relative; display: block; }
 .campaign-rail .rail-button { z-index: 3; border: 0; border-radius: 0; background: #fff; color: var(--color-ink); box-shadow: 0 2px 8px rgb(0 0 0 / .12); }
 .campaign-rail:has(.rail-pagination) .rail-button { top: calc(50% - .75rem); }
